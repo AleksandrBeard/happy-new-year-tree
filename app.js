@@ -5,6 +5,7 @@ function safeText(value, fallback = '') { return value == null || value === '' ?
 function escapeHtml(value) { return String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]); }
 function label(place) {
   const bits = [place.forestry && `${place.forestry} лесничество`, place.quarter && `квартал ${place.quarter}`, place.compartments && `выдел ${place.compartments}`].filter(Boolean);
+  if (!place.quarter && !place.compartments) bits.push(place.nearestSettlement || `${place.lat.toFixed(4)}, ${place.lon.toFixed(4)}`);
   return escapeHtml(bits.join(' · ') || place.source);
 }
 function routeLinks(place) {
