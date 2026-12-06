@@ -13,12 +13,16 @@ function routeLinks(place) {
   return {
     yandexCar: `https://yandex.ru/maps/?rtext=~${dest}&rtt=auto`,
     yandexTransit: `https://yandex.ru/maps/?rtext=~${dest}&rtt=mt`,
+    yandexWalk: `https://yandex.ru/maps/?rtext=~${dest}&rtt=pd`,
     twoGis: `https://2gis.ru/routeSearch/rsType/car/to/${place.lon},${place.lat}`
   };
 }
-function matchesQuery(place, query) {
-  return !query || `${place.forestry || ''} ${label(place)} ${place.nearestSettlement || ''} ${place.source || ''}`.toLocaleLowerCase('ru').includes(query);
-}
+const routeIcons = {
+  yandex: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#e44332" d="M12 1.8a8.2 8.2 0 0 0-8.2 8.2c0 5.7 8.2 12.2 8.2 12.2S20.2 15.7 20.2 10A8.2 8.2 0 0 0 12 1.8Z"/><circle cx="12" cy="10" r="3.1" fill="#fff"/></svg>',
+  twoGis: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="#2ca66f"/><path d="M7 9.2c.2-2.1 1.6-3.4 3.8-3.4 2.1 0 3.5 1.2 3.5 3.1 0 1.5-.8 2.5-2.4 4l-2.7 2.5h5.4v2.4H5.8v-2.1l4.5-4.2c1.1-1 1.7-1.6 1.7-2.5 0-.8-.5-1.3-1.3-1.3-.9 0-1.4.6-1.5 1.7L7 9.2Z" fill="#fff"/></svg>',
+  transit: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="15" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 18l-2 3m12-3 2 3M7 8h10M8 13h.01M16 13h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  walk: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14.5" cy="4.5" r="2.2" fill="currentColor"/><path d="m12.8 8-3.1 4.1 3.4 2.1 1.5 6.3m-4.6-8.4-3.8 3.3-2.2 4.1m8.7-7.4 3.9 2.8 2.7.4M12 8l3.5 1.1 2.2 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
 function fitMapToPlaces(places) {
   if (!state.map || !places.length) return;
   if (places.length === 1) {
@@ -30,8 +34,7 @@ function fitMapToPlaces(places) {
   state.map.setBounds([[Math.min(...lats), Math.min(...lons)], [Math.max(...lats), Math.max(...lons)]], { checkZoomRange: true, zoomMargin: 60, duration: 250 });
 }
 function renderPlaces() {
-  const query = $('#search').value.trim().toLocaleLowerCase('ru');
-  const visible = state.places.filter(place => (!state.selectedForestry || place.forestry === state.selectedForestry) && matchesQuery(place, query));
+  const visible = state.places.filter(place => !state.selectedForestry || place.forestry === state.selectedForestry);
   const byForestry = new Map();
   for (const place of visible) byForestry.set(place.forestry, [...(byForestry.get(place.forestry) || []), place]);
 
@@ -42,7 +45,7 @@ function renderPlaces() {
     $('#back-forestries').hidden = false;
     $('#list-heading').textContent = 'Участки';
     $('#result-count').textContent = visible.length;
-    $('#places').innerHTML = visible.length ? visible.map(place => `<button class="place ${state.activeId === place.id ? 'active' : ''}" data-id="${escapeHtml(place.id)}"><span class="place-top"><span class="place-name">${label(place)}</span><span class="place-distance">↗</span></span><span class="place-meta">${escapeHtml(safeText(place.district, 'Ленинградская область'))}</span>${place.nearestSettlement ? `<span class="place-settlement">Рядом: ${escapeHtml(place.nearestSettlement)}</span>` : ''}</button>`).join('') : '<div class="empty">По этому запросу участков не найдено.</div>';
+    $('#places').innerHTML = visible.length ? visible.map(place => `<button class="place ${state.activeId === place.id ? 'active' : ''}" data-id="${escapeHtml(place.id)}"><span class="place-top"><span class="place-name">${label(place)}</span><span class="place-distance">↗</span></span><span class="place-meta">${escapeHtml(safeText(place.district, 'Ленинградская область'))}</span>${place.nearestSettlement ? `<span class="place-settlement">Рядом: ${escapeHtml(place.nearestSettlement)}</span>` : ''}</button>`).join('') : '<div class="empty">В этом лесничестве нет точек.</div>';
   } else {
     const foresties = [...byForestry.entries()].sort(([a], [b]) => a.localeCompare(b, 'ru'));
     $('#panel-eyebrow').textContent = 'Выбор на карте';
@@ -51,11 +54,12 @@ function renderPlaces() {
     $('#back-forestries').hidden = true;
     $('#list-heading').textContent = 'Лесничества';
     $('#result-count').textContent = foresties.length;
-    $('#places').innerHTML = foresties.length ? foresties.map(([forestry, places]) => `<button class="place forestry-place" data-forestry="${escapeHtml(forestry)}"><span class="place-top"><span class="place-name">${escapeHtml(forestry)} лесничество</span><span class="place-count">${places.length} ${places.length === 1 ? 'точка' : 'точек'}</span></span><span class="place-meta">Показать все точки на карте</span></button>`).join('') : '<div class="empty">Лесничества не найдены. Попробуйте изменить запрос.</div>';
+    $('#places').innerHTML = foresties.length ? foresties.map(([forestry, places]) => `<button class="place forestry-place" data-forestry="${escapeHtml(forestry)}"><span class="place-top"><span class="place-name">${escapeHtml(forestry)} лесничество</span><span class="place-count">${places.length} ${places.length === 1 ? 'точка' : 'точек'}</span></span><span class="place-meta">Показать все точки на карте</span></button>`).join('') : '<div class="empty">Нет лесничеств с координатами.</div>';
   }
 
   $('#map-count').textContent = visible.length;
   $('#count-label').textContent = `${state.places.length} мест · ${new Set(state.places.map(place => place.forestry)).size} лесничеств`;
+  $('#fit-forestry').hidden = !state.selectedForestry;
   for (const [id, marker] of state.markers) marker.options.set('visible', visible.some(place => place.id === id));
   document.querySelectorAll('.forestry-place').forEach(el => el.addEventListener('click', () => selectForestry(el.dataset.forestry)));
   document.querySelectorAll('.place[data-id]').forEach(el => el.addEventListener('click', () => selectPlace(el.dataset.id, true)));
@@ -74,6 +78,14 @@ function showAllForestries() {
   renderPlaces();
   fitMapToPlaces(state.places);
 }
+function showAllForestryPoints() {
+  if (!state.selectedForestry) return;
+  const forestryPlaces = state.places.filter(place => place.forestry === state.selectedForestry);
+  state.activeId = null;
+  $('#detail').hidden = true;
+  renderPlaces();
+  fitMapToPlaces(forestryPlaces);
+}
 function selectPlace(id, pan = false) {
   const place = state.places.find(p => p.id === id);
   if (!place) return;
@@ -81,7 +93,7 @@ function selectPlace(id, pan = false) {
   state.activeId = id;
   const links = routeLinks(place);
   $('#detail').hidden = false;
-  $('#detail').innerHTML = `<button class="detail-close" aria-label="Закрыть">×</button><div class="eyebrow">${escapeHtml(safeText(place.forestry, 'Ленинградская область'))}</div><h2>${label(place)}</h2>${place.nearestSettlement ? `<p>Ближайший населённый пункт по схеме: ${escapeHtml(place.nearestSettlement)}</p>` : ''}<p class="coords">${place.lat.toFixed(6)}, ${place.lon.toFixed(6)}</p><p>${escapeHtml(safeText(place.note, ''))}</p><div class="route-actions"><a class="route primary" target="_blank" rel="noopener" href="${links.yandexCar}">На машине · Яндекс</a><a class="route" target="_blank" rel="noopener" href="${links.twoGis}">На машине · 2ГИС</a><a class="route" target="_blank" rel="noopener" href="${links.yandexTransit}">Общественный транспорт</a></div>`;
+  $('#detail').innerHTML = `<button class="detail-close" aria-label="Закрыть">×</button><div class="eyebrow">${escapeHtml(safeText(place.forestry, 'Ленинградская область'))}</div><h2>${label(place)}</h2>${place.nearestSettlement ? `<p>Ближайший населённый пункт по схеме: ${escapeHtml(place.nearestSettlement)}</p>` : ''}<p class="coords">${place.lat.toFixed(6)}, ${place.lon.toFixed(6)}</p><p>${escapeHtml(safeText(place.note, ''))}</p><div class="route-actions"><a class="route primary" target="_blank" rel="noopener" href="${links.yandexCar}">${routeIcons.yandex}<span>На машине · Яндекс</span></a><a class="route" target="_blank" rel="noopener" href="${links.twoGis}">${routeIcons.twoGis}<span>На машине · 2ГИС</span></a><a class="route" target="_blank" rel="noopener" href="${links.yandexTransit}">${routeIcons.transit}<span>Общественный транспорт</span></a><a class="route" target="_blank" rel="noopener" href="${links.yandexWalk}">${routeIcons.walk}<span>Пешком · Яндекс</span></a></div>`;
   $('#detail .detail-close').addEventListener('click', () => { $('#detail').hidden = true; state.activeId = null; renderPlaces(); });
   if (state.map && pan) state.map.setCenter([place.lat, place.lon], 12, { duration: 250 });
   renderPlaces();
@@ -96,14 +108,18 @@ async function loadData() {
   renderPlaces();
 }
 function showMapMessage(title, message) {
-  $('#map-message').innerHTML = `<span class="message-icon">✳</span><strong>${title}</strong><span>${message}</span><a href="#official-links">Открыть официальные правила</a>`;
+  const element = $('#map-message');
+  element.classList.add('map-error');
+  element.innerHTML = `<strong>${escapeHtml(title)}</strong><span>${escapeHtml(message)}</span>`;
 }
 function initMap() {
   const key = window.TREE_MAP_CONFIG?.yandexApiKey;
-  if (!key || key.includes('__YANDEX')) { showMapMessage('Карта ждёт API-ключ', 'Добавьте YANDEX_MAPS_API_KEY в GitHub Actions Secrets и повторно запустите публикацию. Список участков и ссылки уже доступны.'); return; }
+  if (!key || key.includes('__YANDEX')) { showMapMessage('Карта ждёт API-ключ', 'Добавьте YANDEX_MAPS_API_KEY в GitHub Actions Secrets и повторно запустите публикацию.'); return; }
   const script = document.createElement('script');
   script.src = `https://api-maps.yandex.ru/2.1/?apikey=${encodeURIComponent(key)}&lang=ru_RU`;
+  const loadingTimeout = window.setTimeout(() => showMapMessage('Карта не загрузилась', 'Проверьте подключение к интернету, API-ключ и его ограничения по домену.'), 15000);
   script.onload = () => window.ymaps.ready(() => {
+    window.clearTimeout(loadingTimeout);
     $('#map-message').hidden = true;
     state.map = new window.ymaps.Map('map', { center: [59.8, 31.0], zoom: 7, controls: ['zoomControl', 'typeSelector', 'fullscreenControl'] }, { suppressMapOpenBlock: false });
     const cluster = new window.ymaps.Clusterer({ preset: 'islands#darkGreenClusterIcons', groupByCoordinates: false, clusterDisableClickZoom: false });
@@ -117,15 +133,18 @@ function initMap() {
     state.map.geoObjects.add(cluster);
     fitMapToPlaces(state.places);
   });
-  script.onerror = () => showMapMessage('Не удалось загрузить Яндекс.Карты', 'Проверьте API-ключ, ограничения по домену и настройки JavaScript API. Список мест и ссылки для маршрута остаются доступны.');
+  script.onerror = () => { window.clearTimeout(loadingTimeout); showMapMessage('Не удалось загрузить Яндекс.Карты', 'Проверьте API-ключ, ограничения по домену и настройки JavaScript API.'); };
   document.head.append(script);
 }
-$('#search').addEventListener('input', renderPlaces);
 $('#back-forestries').addEventListener('click', showAllForestries);
+$('#fit-forestry').addEventListener('click', showAllForestryPoints);
 $('#sheet-toggle').addEventListener('click', () => {
   const open = $('#panel').classList.toggle('open');
   $('#sheet-toggle').setAttribute('aria-expanded', String(open));
   $('#sheet-toggle-label').textContent = open ? 'Свернуть список' : 'Развернуть список';
   window.setTimeout(() => window.dispatchEvent(new Event('resize')), 320);
 });
+$('#help-open').addEventListener('click', () => $('#help-dialog').showModal());
+$('#help-close').addEventListener('click', () => $('#help-dialog').close());
+$('#help-dialog').addEventListener('click', event => { if (event.target === $('#help-dialog')) $('#help-dialog').close(); });
 loadData().then(initMap).catch(error => showMapMessage('Не удалось загрузить данные', error.message));

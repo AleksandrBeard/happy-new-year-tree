@@ -78,3 +78,62 @@
   .route{font-size:9px;min-height:34px}
   .map-message{top:42%;width:min(320px,calc(100% - 22px));padding:17px}
 }
+
+/* Feedback requested compact top bar, centered reference dialog, and map loading state */
+.topbar{grid-template-columns:minmax(210px,1fr) minmax(220px,auto) auto}
+.help-button{display:flex;align-items:center;gap:11px;width:100%;margin-top:14px;padding:11px 12px;border:1px solid #dfe8e1;border-radius:9px;background:#fff;text-align:left;color:var(--pine);cursor:pointer}
+.help-icon{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#eaf1ed;font-family:Georgia,serif;font-size:18px;font-weight:700}
+.help-button strong,.help-button small{display:block}
+.help-button strong{font-size:11px}
+.help-button small{margin-top:2px;color:var(--muted);font-size:9px}
+.help-arrow{margin-left:auto;color:#8a9a90}
+.all-points-button{position:absolute;right:16px;top:62px;z-index:2;padding:9px 12px;border:1px solid #fff;border-radius:8px;background:#fffffff2;box-shadow:0 5px 20px #153c3010;color:var(--pine);font-size:11px;font-weight:700;cursor:pointer}
+.all-points-button[hidden]{display:none}
+.map-message:not(.map-error){width:auto;min-width:0;display:flex;flex-direction:row;align-items:center;gap:10px;padding:8px 12px;border:0;border-radius:30px;background:#ffffffdc;box-shadow:0 4px 18px #173b3215}
+.map-loader{width:27px;height:27px;display:grid;place-items:center;border:3px solid #dfe9e2;border-top-color:var(--pine);border-radius:50%;animation:map-spin .8s linear infinite}
+.map-loader>span{width:5px;height:5px;border-radius:50%;background:var(--amber)}
+.loader-label{font-size:11px;font-weight:600;color:#587365;white-space:nowrap}
+.map-error{width:min(340px,calc(100% - 30px));padding:17px 19px;border:1px solid #fff;border-radius:13px;background:#fffffff2;box-shadow:var(--shadow);gap:8px}
+.map-error strong{font:600 18px 'Playfair Display',Georgia,serif;color:var(--pine)}
+.map-error span{font-size:11px;line-height:1.5;color:var(--muted)}
+.help-dialog{position:fixed;inset:0;margin:auto;width:min(560px,calc(100vw - 32px));max-height:min(80vh,760px);padding:0;border:1px solid #e8eee9;border-radius:16px;background:#fbfcfa;color:var(--ink);box-shadow:0 26px 90px #102c2740;overflow:hidden}
+.help-dialog::backdrop{background:#102c2770;backdrop-filter:blur(3px)}
+.help-dialog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;padding:23px 25px 16px;background:#f2f6f3;border-bottom:1px solid var(--line)}
+.help-dialog-head h2{font:600 25px 'Playfair Display',Georgia,serif;color:var(--pine);margin:4px 34px 0 0}
+.help-body{max-height:calc(min(80vh,760px) - 100px);overflow:auto;padding:20px 25px 25px}
+.help-body section+section{margin-top:22px;padding-top:17px;border-top:1px solid var(--line)}
+.help-body h3{font:600 16px 'Playfair Display',Georgia,serif;color:var(--pine);margin:0 0 8px}
+.help-body p{font-size:12px;line-height:1.6;color:#65776e;margin:7px 0}
+.help-body .official-link{padding:9px 0;font-size:12px}
+.source-link{display:inline-block;margin-top:4px;color:#376956;font-size:12px;font-weight:700;line-height:1.5}
+.route-actions{grid-template-columns:1fr 1fr}
+.route{gap:7px;font-size:10px;line-height:1.25}
+.route svg{width:19px;height:19px;flex:none}
+.route span{max-width:105px}
+@keyframes map-spin{to{transform:rotate(360deg)}}
+@media(min-width:761px) and (max-width:1100px){.topbar{grid-template-columns:minmax(180px,1fr) auto}.header-prompt{display:none}}
+@media(max-width:760px){
+  .topbar{height:82px;min-height:82px;padding:8px 13px;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand count" "prompt prompt";gap:5px 9px;align-content:center}
+  .header-prompt{grid-area:prompt;min-width:0}
+  .header-prompt .eyebrow{display:none}
+  .header-prompt strong{font-size:12px}
+  .layout{height:calc(100% - 82px)}
+  .panel{height:40%;max-height:78%;transform:none}
+  .panel.open{height:76%;transform:none}
+  .map-area{inset:0 0 40%;}
+  .panel.open~.map-area{bottom:76%}
+  .all-points-button{right:9px;top:51px;padding:7px 9px;font-size:9px}
+  .map-message:not(.map-error){top:42%;gap:8px;padding:7px 10px}
+  .map-loader{width:23px;height:23px}
+  .loader-label{font-size:10px}
+  .map-error{top:42%;padding:14px}
+  .help-button{flex:none;margin-top:8px;padding:8px 10px}
+  .help-dialog{width:calc(100vw - 24px);max-height:84dvh;border-radius:14px}
+  .help-dialog-head{padding:18px 17px 13px}
+  .help-dialog-head h2{font-size:21px}
+  .help-body{max-height:calc(84dvh - 80px);padding:16px 17px 20px}
+  .help-body p{font-size:11px}
+  .help-body h3{font-size:15px}
+  .route{font-size:9px;min-height:38px}
+  .route svg{width:18px;height:18px}
+}

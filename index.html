@@ -15,7 +15,6 @@
   <header class="topbar">
     <a class="brand" href="#" aria-label="Еловый маршрут — на главную"><span class="brand-mark" aria-hidden="true">✳</span><span><strong>Еловый маршрут</strong><small>Ленинградская область · сезон 2026</small></span></a>
     <div class="header-prompt"><span class="eyebrow">Зимний атлас</span><strong>Найдите свою новогоднюю ель</strong></div>
-    <label class="searchbox header-search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Лесничество, посёлок, квартал…" autocomplete="off" aria-label="Поиск по местам"></label>
     <div class="topbar-note"><span class="status-dot"></span><span id="count-label">Загружаем места…</span></div>
   </header>
   <main class="layout">
@@ -24,17 +23,24 @@
       <button id="back-forestries" class="back-forestries" type="button" hidden>← Все лесничества</button>
       <div class="results-heading"><span id="list-heading">Лесничества</span><span id="result-count"></span></div>
       <div class="places" id="places" aria-live="polite"></div>
-      <section class="official"><div class="eyebrow">Перед поездкой</div><h2>Правила сезона</h2><div id="official-links"></div><p class="fineprint">Проверьте актуальные условия и порядок оформления договора на официальных сайтах.</p></section>
-      <footer>Справочный проект. Уточняйте доступность участка и условия заготовки у лесничества.</footer>
+      <button id="help-open" class="help-button" type="button"><span class="help-icon" aria-hidden="true">i</span><span><strong>Справка и источники</strong><small>Правила, контакты, точность координат</small></span><span class="help-arrow" aria-hidden="true">↗</span></button>
     </aside>
     <section class="map-area" aria-label="Карта мест заготовки елей">
       <div id="map" role="application" aria-label="Интерактивная карта Яндекса"></div>
-      <div id="map-message" class="map-message"><span class="message-icon">✳</span><strong>Карта готовится</strong><span>Добавьте ключ JavaScript API Яндекс.Карт в настройках GitHub Pages.</span><a href="#official-links">Открыть официальные правила</a></div>
+      <div id="map-message" class="map-message" role="status" aria-live="polite"><span class="map-loader" aria-hidden="true"><span></span></span><span class="loader-label">Загружаем карту…</span></div>
       <div class="map-legend"><span class="legend-pin"></span>Место заготовки <span class="legend-count" id="map-count">—</span></div>
-      <button id="show-list" class="mobile-list" type="button">☷　Список мест</button>
+      <button id="fit-forestry" class="all-points-button" type="button" hidden>⌖　Все точки лесничества</button>
       <div id="detail" class="detail" hidden></div>
       <div class="map-credit">Координаты из схем лесничеств · карта Яндекс</div>
     </section>
   </main>
+  <dialog id="help-dialog" class="help-dialog" aria-labelledby="help-title">
+    <div class="help-dialog-head"><div><div class="eyebrow">Перед поездкой</div><h2 id="help-title">Справка и источники</h2></div><button id="help-close" class="detail-close" type="button" aria-label="Закрыть справку">×</button></div>
+    <div class="help-body">
+      <section><h3>Правила сезона</h3><div id="official-links"></div><p class="fineprint">Проверьте актуальные условия и порядок оформления договора на официальных сайтах. Уточняйте доступность участка у лесничества и заготавливайте ель только при наличии договора.</p></section>
+      <section><h3>Контакты лесничеств</h3><p>Телефоны на карте не публикуются. Актуальные адреса, телефоны и режим работы смотрите в официальном справочнике Комитета по природным ресурсам.</p><a class="source-link" href="https://kpr.lenobl.ru/ru/deiatelnost/lesopolzovanie/vnimaniyu-grazhdan/zagotovka-drevesiny-dlya-sobstvennyh-nuzhd/adresa-i-telefony-lesnichestv-filialov-lokgu-lenoblles-naimenovanie-le/" target="_blank" rel="noopener">Официальный справочник адресов и контактов ↗</a></section>
+      <section><h3>О точках на карте</h3><p>Координаты и названия участков извлечены из схем лесничеств и могут требовать сверки с оригиналом. Карта показывает точку, а не границу лесного участка. Маршрутные ссылки ведут во внешние сервисы и не подтверждают разрешение на заготовку или проезд.</p></section>
+    </div>
+  </dialog>
 </body>
 </html>
