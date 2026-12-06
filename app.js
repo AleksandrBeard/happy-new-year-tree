@@ -14,11 +14,14 @@ function routeLinks(place) {
     yandexCar: `https://yandex.ru/maps/?rtext=~${dest}&rtt=auto`,
     yandexTransit: `https://yandex.ru/maps/?rtext=~${dest}&rtt=mt`,
     yandexWalk: `https://yandex.ru/maps/?rtext=~${dest}&rtt=pd`,
-    twoGis: `https://2gis.ru/routeSearch/rsType/car/to/${place.lon},${place.lat}`
+    twoGisCar: `https://2gis.ru/routeSearch/rsType/car/to/${place.lon},${place.lat}`,
+    twoGisTransit: `https://2gis.ru/routeSearch/rsType/bus/to/${place.lon},${place.lat}`,
+    twoGisWalk: `https://2gis.ru/routeSearch/rsType/pedestrian/to/${place.lon},${place.lat}`
   };
 }
 const routeIcons = {
-  yandex: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#e44332" d="M12 1.8a8.2 8.2 0 0 0-8.2 8.2c0 5.7 8.2 12.2 8.2 12.2S20.2 15.7 20.2 10A8.2 8.2 0 0 0 12 1.8Z"/><circle cx="12" cy="10" r="3.1" fill="#fff"/></svg>',
+  car: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 11 1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11l1.5 1.5v5h-2v-2H5.5v2h-2v-5L5 11Zm1.3 0h11.4l-1.2-3.2H7.5L6.3 11ZM7 13.2a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4Zm10 0a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4Z" fill="currentColor"/></svg>',
+  yandex: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#e44332" d="M12 1.8a8.2 8.2 0 0 0-8.2 8.2c0 5.7 8.2 12.2 8.2 12.2S20.2 15.7 20.2 10A8.2 8.2 0 0 0 12 1.8Z"/><circle cx="12" cy="10" r="3.1" fill="#fff"/><path d="M11.6 8.1h1.1v4h-1.1zm0 4.8h1.1V14h-1.1z" fill="#e44332"/></svg>',
   twoGis: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="#2ca66f"/><path d="M7 9.2c.2-2.1 1.6-3.4 3.8-3.4 2.1 0 3.5 1.2 3.5 3.1 0 1.5-.8 2.5-2.4 4l-2.7 2.5h5.4v2.4H5.8v-2.1l4.5-4.2c1.1-1 1.7-1.6 1.7-2.5 0-.8-.5-1.3-1.3-1.3-.9 0-1.4.6-1.5 1.7L7 9.2Z" fill="#fff"/></svg>',
   transit: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="15" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 18l-2 3m12-3 2 3M7 8h10M8 13h.01M16 13h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   walk: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14.5" cy="4.5" r="2.2" fill="currentColor"/><path d="m12.8 8-3.1 4.1 3.4 2.1 1.5 6.3m-4.6-8.4-3.8 3.3-2.2 4.1m8.7-7.4 3.9 2.8 2.7.4M12 8l3.5 1.1 2.2 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
@@ -42,6 +45,7 @@ function renderPlaces() {
     $('#panel-eyebrow').textContent = 'Выбранное лесничество';
     $('#panel-title').textContent = `${state.selectedForestry} лесничество`;
     $('#panel-subtitle').textContent = 'Выберите точку, чтобы открыть сведения и маршруты.';
+    $('#forestry-actions').hidden = false;
     $('#back-forestries').hidden = false;
     $('#list-heading').textContent = 'Участки';
     $('#result-count').textContent = visible.length;
@@ -51,6 +55,7 @@ function renderPlaces() {
     $('#panel-eyebrow').textContent = 'Выбор на карте';
     $('#panel-title').textContent = 'Лесничества';
     $('#panel-subtitle').textContent = 'Выберите лесничество, чтобы увидеть его участки.';
+    $('#forestry-actions').hidden = true;
     $('#back-forestries').hidden = true;
     $('#list-heading').textContent = 'Лесничества';
     $('#result-count').textContent = foresties.length;
@@ -92,11 +97,15 @@ function selectPlace(id, pan = false) {
   state.activeId = id;
   const links = routeLinks(place);
   $('#detail').hidden = false;
-  $('#detail').innerHTML = `<button class="detail-close" aria-label="Закрыть">×</button><div class="eyebrow">${escapeHtml(safeText(place.forestry, 'Ленинградская область'))}</div><h2>${label(place)}</h2>${place.nearestSettlement ? `<p>Ближайший населённый пункт по схеме: ${escapeHtml(place.nearestSettlement)}</p>` : ''}<p class="coords">${place.lat.toFixed(6)}, ${place.lon.toFixed(6)}</p><p>${escapeHtml(safeText(place.note, ''))}</p><div class="route-actions"><a class="route primary" target="_blank" rel="noopener" href="${links.yandexCar}">${routeIcons.yandex}<span>На машине · Яндекс</span></a><a class="route" target="_blank" rel="noopener" href="${links.twoGis}">${routeIcons.twoGis}<span>На машине · 2ГИС</span></a><a class="route" target="_blank" rel="noopener" href="${links.yandexTransit}">${routeIcons.transit}<span>Общественный транспорт</span></a><a class="route" target="_blank" rel="noopener" href="${links.yandexWalk}">${routeIcons.walk}<span>Пешком · Яндекс</span></a></div>`;
+  $('#detail').innerHTML = `<button class="detail-close" aria-label="Закрыть">×</button><div class="eyebrow">${escapeHtml(safeText(place.forestry, 'Ленинградская область'))}</div><h2>${label(place)}</h2>${place.nearestSettlement ? `<p>Ближайший населённый пункт по схеме: ${escapeHtml(place.nearestSettlement)}</p>` : ''}<p class="coords">${place.lat.toFixed(6)}, ${place.lon.toFixed(6)}</p><p>${escapeHtml(safeText(place.note, ''))}</p><nav class="route-grid" aria-label="Варианты маршрута"><span class="route-provider" aria-label="Яндекс Карты">${routeIcons.yandex}</span><a class="route route-icon" aria-label="На машине · Яндекс Карты" title="На машине · Яндекс Карты" target="_blank" rel="noopener" href="${links.yandexCar}">${routeIcons.car}</a><a class="route route-icon" aria-label="Общественный транспорт · Яндекс Карты" title="Общественный транспорт · Яндекс Карты" target="_blank" rel="noopener" href="${links.yandexTransit}">${routeIcons.transit}</a><a class="route route-icon" aria-label="Пешком · Яндекс Карты" title="Пешком · Яндекс Карты" target="_blank" rel="noopener" href="${links.yandexWalk}">${routeIcons.walk}</a><span class="route-provider" aria-label="2ГИС">${routeIcons.twoGis}</span><a class="route route-icon" aria-label="На машине · 2ГИС" title="На машине · 2ГИС" target="_blank" rel="noopener" href="${links.twoGisCar}">${routeIcons.car}</a><a class="route route-icon" aria-label="Общественный транспорт · 2ГИС" title="Общественный транспорт · 2ГИС" target="_blank" rel="noopener" href="${links.twoGisTransit}">${routeIcons.transit}</a><a class="route route-icon" aria-label="Пешком · 2ГИС" title="Пешком · 2ГИС" target="_blank" rel="noopener" href="${links.twoGisWalk}">${routeIcons.walk}</a></nav>`;
   $('#detail .detail-close').addEventListener('click', () => { $('#detail').hidden = true; state.activeId = null; renderPlaces(); });
   if (state.map && pan) state.map.setCenter([place.lat, place.lon], 12, { duration: 250 });
   renderPlaces();
-  if (window.matchMedia('(max-width: 760px)').matches) $('#panel').classList.remove('open');
+  if (window.matchMedia('(max-width: 760px)').matches) {
+    $('#panel').classList.add('open');
+    $('#sheet-toggle').setAttribute('aria-expanded', 'true');
+    $('#sheet-toggle-label').textContent = 'Свернуть список';
+  }
 }
 async function loadData() {
   const [placesRes, linksRes] = await Promise.all([fetch('data/locations.json'), fetch('data/official-links.json')]);
@@ -107,19 +116,21 @@ async function loadData() {
   renderPlaces();
 }
 function showMapMessage(title, message) {
-  const element = $('#map-message');
-  element.classList.add('map-error');
+  $('#map-message').hidden = true;
+  const element = $('#map-error');
+  element.hidden = false;
   element.innerHTML = `<strong>${escapeHtml(title)}</strong><span>${escapeHtml(message)}</span>`;
 }
 function initMap() {
   const key = window.TREE_MAP_CONFIG?.yandexApiKey;
-  if (!key || key.includes('__YANDEX')) { showMapMessage('Карта ждёт API-ключ', 'Добавьте YANDEX_MAPS_API_KEY в GitHub Actions Secrets и повторно запустите публикацию.'); return; }
+  if (!key || key.includes('__YANDEX') || key.includes('YOUR_YANDEX')) { showMapMessage('Карта ждёт API-ключ', 'Добавьте ключ JavaScript API Яндекс.Карт в конфигурацию сайта.'); return; }
   const script = document.createElement('script');
   script.src = `https://api-maps.yandex.ru/2.1/?apikey=${encodeURIComponent(key)}&lang=ru_RU`;
   const loadingTimeout = window.setTimeout(() => showMapMessage('Карта не загрузилась', 'Проверьте подключение к интернету, API-ключ и его ограничения по домену.'), 15000);
   script.onload = () => window.ymaps.ready(() => {
     window.clearTimeout(loadingTimeout);
     $('#map-message').hidden = true;
+    $('#map-error').hidden = true;
     state.map = new window.ymaps.Map('map', { center: [59.8, 31.0], zoom: 7, controls: ['zoomControl', 'typeSelector', 'fullscreenControl'] }, { suppressMapOpenBlock: false });
     const cluster = new window.ymaps.Clusterer({ preset: 'islands#darkGreenClusterIcons', groupByCoordinates: false, clusterDisableClickZoom: false });
     state.cluster = cluster;

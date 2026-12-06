@@ -13,14 +13,17 @@
 </head>
 <body>
   <header class="topbar">
+    <svg class="header-forest" viewBox="0 0 1600 180" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="forest-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#789786" stop-opacity=".02"/><stop offset="1" stop-color="#789786" stop-opacity=".20"/></linearGradient></defs><g fill="url(#forest-fade)"><path d="M0 180 62 76l-22 9 38-61 38 61-22-9 62 104zm138 0 47-82-18 7 29-49 30 49-18-7 47 82zm170 0 64-118-23 8 41-74 41 74-23-8 64 118zm176 0 43-83-16 6 27-49 27 49-16-6 43 83zm136 0 69-128-26 9 44-81 45 81-26-9 69 128zm199 0 50-93-19 7 32-58 33 58-19-7 50 93zm160 0 72-133-27 10 46-85 47 85-27-10 72 133zm200 0 46-87-17 7 29-53 30 53-18-7 47 87zm145 0 70-130-26 9 44-79 45 79-26-9 70 130z"/><path d="M0 180h1600v-8q-45-18-90 0-43-22-88 0-51-17-100 0-50-20-99 0-46-18-96 0-52-21-101 0-47-20-94 0-46-18-92 0-50-20-98 0-44-21-90 0-49-18-94 0-49-20-96 0-47-20-94 0-46-18-92 0-48-20-96 0z"/></g><g fill="#6f8c7b" opacity=".13"><path d="m270 180 28-49-11 4 19-34 20 34-12-4 28 49zm350 0 31-57-12 4 21-38 21 38-12-4 31 57zm646 0 30-56-11 4 20-37 21 37-12-4 30 56zm210 0 27-50-10 4 18-33 18 33-10-4 27 50z"/></g></svg>
     <a class="brand" href="#" aria-label="Еловый маршрут — на главную"><span class="brand-mark" aria-hidden="true">✳</span><span><strong>Еловый маршрут</strong><small>Ленинградская область · сезон 2026</small></span></a>
-    <div class="header-prompt"><span class="eyebrow">Зимний атлас</span><strong>Найдите свою новогоднюю ель</strong></div>
-    <div class="topbar-note"><span class="status-dot"></span><span id="count-label">Загружаем места…</span></div>
+    <div class="header-info"><div class="header-prompt"><span class="eyebrow">Зимний атлас</span><strong>Найдите свою новогоднюю ель</strong></div></div>
+    <div class="header-legend" aria-label="Обозначения карты"><div class="header-legend-row"><span class="legend-cluster" aria-hidden="true"></span><span>Несколько мест</span></div><div class="header-legend-row"><span class="legend-pin" aria-hidden="true"></span><span>Одна вырубка</span></div><div class="header-summary"><span class="status-dot" aria-hidden="true"></span><span id="count-label">Загружаем места…</span></div></div>
   </header>
   <main class="layout">
     <aside class="panel" id="panel">
       <div class="panel-head"><div><div class="eyebrow" id="panel-eyebrow">Выбор на карте</div><h1 id="panel-title">Лесничества</h1><p id="panel-subtitle">Выберите лесничество, чтобы увидеть его участки.</p></div><button id="sheet-toggle" class="sheet-toggle" type="button" aria-expanded="false"><span class="sheet-grip" aria-hidden="true"></span><span id="sheet-toggle-label">Развернуть список</span></button></div>
-      <button id="back-forestries" class="back-forestries" type="button" hidden>← Все лесничества</button>
+      <div id="forestry-actions" class="forestry-actions" hidden><button id="back-forestries" class="back-forestries" type="button" hidden>← Все лесничества</button><button id="fit-forestry" class="all-points-button" type="button" aria-label="Показать все точки выбранного лесничества" hidden>⌖　Все точки</button></div>
+      <div id="map-error" class="map-error" role="status" hidden></div>
+      <div id="detail" class="detail" hidden></div>
       <div class="results-heading"><span id="list-heading">Лесничества</span><span id="result-count"></span></div>
       <div class="places" id="places" aria-live="polite"></div>
       <button id="help-open" class="help-button" type="button"><span class="help-icon" aria-hidden="true">i</span><span><strong>Справка и источники</strong><small>Правила, контакты, точность координат</small></span><span class="help-arrow" aria-hidden="true">↗</span></button>
@@ -28,9 +31,6 @@
     <section class="map-area" aria-label="Карта мест заготовки елей">
       <div id="map" role="application" aria-label="Интерактивная карта Яндекса"></div>
       <div id="map-message" class="map-message" role="status" aria-live="polite"><span class="map-loader" aria-hidden="true"><span></span></span><span class="loader-label">Загружаем карту…</span></div>
-      <button id="fit-forestry" class="all-points-button" type="button" hidden>⌖　Все точки лесничества</button>
-      <div id="detail" class="detail" hidden></div>
-      <div class="map-credit">Координаты из схем лесничеств · карта Яндекс</div>
     </section>
   </main>
   <dialog id="help-dialog" class="help-dialog" aria-labelledby="help-title">
