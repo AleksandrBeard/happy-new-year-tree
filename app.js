@@ -209,20 +209,30 @@ function initMap() {
   const regionHint = 'Если включён VPN или прокси с другим регионом, попробуйте отключить его или добавить сайт в исключения.';
   const timer = setTimeout(() => mapFailure('Карта загружается дольше обычного', `Проверьте интернет и ограничения API-ключа. ${regionHint} Список мест доступен без карты.`), 18000);
   script.onerror = () => { clearTimeout(timer); mapFailure('Не удалось загрузить карту', `Проверьте подключение, API-ключ и разрешённые для него домены. ${regionHint} Список мест остаётся доступен.`); };
-  script.onload = () => window.ymaps.ready(() => {
-    clearTimeout(timer); $('#map-message').hidden = true; $('#map-error').hidden = true; $('.map-area').classList.remove('has-map-error','demo-map'); $('#panel').inert=false; $('#panel').classList.remove('map-unavailable');
-    state.map = new window.ymaps.Map('map', { center:[59.8,31], zoom:7, controls:['zoomControl','typeSelector','fullscreenControl'] }, { suppressMapOpenBlock:false });
-    state.cluster = new window.ymaps.Clusterer({ preset:'islands#darkGreenClusterIcons', groupByCoordinates:false, clusterDisableClickZoom:false });
-    for (const place of state.places) {
-      const marker = new window.ymaps.Placemark([place.lat,place.lon], { balloonContentHeader:placeLabel(place), hintContent:placeLabel(place) }, { preset:'islands#circleDotIcon', iconColor:'#c48646', zIndex:1 });
-      marker.events.add('click', () => selectPlace(place.id)); state.markers.set(place.id,marker); state.cluster.add(marker);
+  script.onload = () => window.ymaps.ready(async () => {
+    clearTimeout(timer);
+    try {
+      $('.map-area').classList.remove('has-map-error','demo-map');
+      state.map = new window.ymaps.Map('map', { center:[59.8,31], zoom:7, controls:['zoomControl','typeSelector','fullscreenControl'] }, { suppressMapOpenBlock:false });
+      await loadData();
+      state.cluster = new window.ymaps.Clusterer({ preset:'islands#darkGreenClusterIcons', groupByCoordinates:false, clusterDisableClickZoom:false });
+      for (const place of state.places) {
+        const marker = new window.ymaps.Placemark([place.lat,place.lon], { balloonContentHeader:placeLabel(place), hintContent:placeLabel(place) }, { preset:'islands#circleDotIcon', iconColor:'#c48646', zIndex:1 });
+        marker.events.add('click', () => selectPlace(place.id)); state.markers.set(place.id,marker); state.cluster.add(marker);
+      }
+      state.map.geoObjects.add(state.cluster);
+      renderPlaces();
+      const start = readLocationFromUrl();
+      if (start.placeId && state.places.some(p=>p.id===start.placeId)) { const place=state.places.find(p=>p.id===start.placeId); state.map.setCenter([place.lat,place.lon],12); }
+      else fitMap(state.selectedForestry ? state.places.filter(p=>p.forestry===state.selectedForestry) : state.places);
+      setTimeout(()=>state.map?.container.fitToViewport(),100);
+      $('#map-message').hidden = true; $('#map-error').hidden = true; $('#panel').inert=false; $('#panel').classList.remove('map-unavailable');
+      $('#startup-loader').hidden = true; document.body.classList.remove('map-booting');
+    } catch (error) {
+      showMapError('Не удалось загрузить карту', error.message || 'Не удалось подготовить точки на карте.', true);
     }
-    state.map.geoObjects.add(state.cluster);
-    const start = readLocationFromUrl();
-    if (start.placeId && state.places.some(p=>p.id===start.placeId)) { const place=state.places.find(p=>p.id===start.placeId); state.map.setCenter([place.lat,place.lon],12); }
-    else fitMap(state.selectedForestry ? state.places.filter(p=>p.forestry===state.selectedForestry) : state.places);
-    setTimeout(()=>state.map?.container.fitToViewport(),100);
   });
+  document.head.append(script);
 }
 function locateUser() {
   if (!navigator.geolocation) { announce('Геолокация не поддерживается. Выберите место в списке.'); return; }
@@ -290,4 +300,4 @@ window.addEventListener('resize', () => {
   state.map?.container.fitToViewport();
 });
 window.addEventListener('popstate', () => { state.activeId=null; $('#detail').hidden=true; restoreUrlState(); });
-loadData().then(initMap).catch(error => showMapError('Не удалось загрузить данные',error.message));
+initMap();

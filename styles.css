@@ -170,3 +170,7 @@
 .place-card{transition:border-color var(--motion),box-shadow var(--motion),transform var(--motion)}
 .place-card:hover,.place-card:focus-within{border-color:#b5cbbd;box-shadow:0 10px 26px #16372924;transform:translateY(-2px)}
 @media(min-width:701px){.detail-summary{display:block;min-height:0;padding-right:54px;align-content:initial;align-items:initial}.detail-summary h2{margin:0}.detail-summary-actions{position:absolute;top:0;right:0;display:flex;grid-column:auto;grid-row:auto;align-self:auto}}
+body.map-booting>:not(#startup-loader){visibility:hidden!important;pointer-events:none!important}
+.startup-loader{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:#e8eeea}
+.startup-loader[hidden]{display:none}
+.startup-loader .map-loader{width:40px;height:40px;border-width:4px}
