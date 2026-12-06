@@ -90,6 +90,7 @@
 .all-points-button{position:absolute;right:16px;top:62px;z-index:2;padding:9px 12px;border:1px solid #fff;border-radius:8px;background:#fffffff2;box-shadow:0 5px 20px #153c3010;color:var(--pine);font-size:11px;font-weight:700;cursor:pointer}
 .all-points-button[hidden]{display:none}
 .map-message:not(.map-error){width:auto;min-width:0;display:flex;flex-direction:row;align-items:center;gap:10px;padding:8px 12px;border:0;border-radius:30px;background:#ffffffdc;box-shadow:0 4px 18px #173b3215}
+.map-message[hidden]{display:none!important}
 .map-loader{width:27px;height:27px;display:grid;place-items:center;border:3px solid #dfe9e2;border-top-color:var(--pine);border-radius:50%;animation:map-spin .8s linear infinite}
 .map-loader>span{width:5px;height:5px;border-radius:50%;background:var(--amber)}
 .loader-label{font-size:11px;font-weight:600;color:#587365;white-space:nowrap}

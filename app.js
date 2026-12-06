@@ -57,7 +57,6 @@ function renderPlaces() {
     $('#places').innerHTML = foresties.length ? foresties.map(([forestry, places]) => `<button class="place forestry-place" data-forestry="${escapeHtml(forestry)}"><span class="place-top"><span class="place-name">${escapeHtml(forestry)} лесничество</span><span class="place-count">${places.length} ${places.length === 1 ? 'точка' : 'точек'}</span></span><span class="place-meta">Показать все точки на карте</span></button>`).join('') : '<div class="empty">Нет лесничеств с координатами.</div>';
   }
 
-  $('#map-count').textContent = visible.length;
   $('#count-label').textContent = `${state.places.length} мест · ${new Set(state.places.map(place => place.forestry)).size} лесничеств`;
   $('#fit-forestry').hidden = !state.selectedForestry;
   for (const [id, marker] of state.markers) marker.options.set('visible', visible.some(place => place.id === id));
