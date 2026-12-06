@@ -5,9 +5,9 @@ export function routeLinks(place) {
     yandexCar: `https://yandex.ru/maps/?rtext=~${dest}&rtt=auto`,
     yandexTransit: `https://yandex.ru/maps/?rtext=~${dest}&rtt=mt`,
     yandexWalk: `https://yandex.ru/maps/?rtext=~${dest}&rtt=pd`,
-    twoGisCar: `https://2gis.ru/routeSearch/rsType/car/to/${twoGis}`,
-    twoGisTransit: `https://2gis.ru/routeSearch/rsType/bus/to/${twoGis}`,
-    twoGisWalk: `https://2gis.ru/routeSearch/rsType/pedestrian/to/${twoGis}`
+    twoGisCar: `https://2gis.ru/directions/points/|${twoGis}`,
+    twoGisTransit: `https://2gis.ru/directions/tab/bus/points/|${twoGis}`,
+    twoGisWalk: `https://2gis.ru/directions/tab/pedestrian/points/|${twoGis}`
   };
 }
 

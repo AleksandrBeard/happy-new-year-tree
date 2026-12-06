@@ -1,7 +1,7 @@
-import { routeLinks, distanceKm, readLocationFromUrl, writeLocationToUrl, formatPlaceLabel } from './core.mjs';
+import { routeLinks, distanceKm, readLocationFromUrl, writeLocationToUrl, formatPlaceLabel } from './core.mjs?v=20261206routes1';
 
 const $ = selector => document.querySelector(selector);
-const state = { places: [], markers: new Map(), map: null, cluster: null, userMarker: null, activeId: null, selectedForestry: null, previousForestry: null, userLocation: null, toastTimer: null, helpReturnTarget: null, demoMode: ['localhost', '127.0.0.1', '::1'].includes(location.hostname) || window.TREE_MAP_CONFIG?.demoMode === true };
+const state = { places: [], markers: new Map(), map: null, cluster: null, userMarker: null, activeId: null, selectedForestry: null, previousForestry: null, userLocation: null, toastTimer: null, helpReturnTarget: null, detailMargin: null, toolsMargin: null, typeSelector: null, fullscreenControl: null, mobileMapControls: null, demoMode: ['localhost', '127.0.0.1', '::1'].includes(location.hostname) || window.TREE_MAP_CONFIG?.demoMode === true };
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
 const districtFolders = ['Бокситогорское', 'Волосовское', 'Волховское', 'Всеволожское', 'Гатчинское', 'Кингисеппское', 'Киришское', 'Кировское', 'Лодейнопольское', 'Ломоносовское', 'Лужское', 'Любанское', 'Подпорожское', 'Приозерское', 'Рощинское', 'Северо-Западное', 'Сланцевское', 'Тихвинское', 'Учебно-опытное'];
 function districtFolderUrl(name) {
@@ -10,13 +10,13 @@ function districtFolderUrl(name) {
   return url.href;
 }
 const icon = {
-  car: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 11 1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11l1.5 1.5v5h-2v-2H5.5v2h-2v-5L5 11Zm1.3 0h11.4l-1.2-3.2H7.5L6.3 11ZM7 13.2a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4Zm10 0a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4Z" fill="currentColor"/></svg>',
-  car2gis: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4.5 10.8 6.2 5.3A2.1 2.1 0 0 1 8.2 3.8h7.6a2.1 2.1 0 0 1 2 1.5l1.7 5.5 1.3 1.7v5.1h-2.5v-2H5.7v2H3.2v-5.1l1.3-1.7Zm3.1-.7h8.8L15.2 6H8.8l-1.2 4.1Zm-.8 2.2a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2Zm10.4 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2Z"/></svg>',
+  car: '<img class="route-glyph" src="assets/directions_car.svg" alt="" aria-hidden="true">',
+  car2gis: '<img class="route-glyph" src="assets/directions_car.svg" alt="" aria-hidden="true">',
   yandex: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#e44332" d="M12 1.8a8.2 8.2 0 0 0-8.2 8.2c0 5.7 8.2 12.2 8.2 12.2S20.2 15.7 20.2 10A8.2 8.2 0 0 0 12 1.8Z"/><circle cx="12" cy="10" r="3.1" fill="#fff"/></svg>',
   twoGis: '<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAgVBMVEVHcEz////////////////////////////////39Nj/14z/vzj/twH/tAD/uRj/////yFv////s9vMAowAApgMZqh5mwGeGzIix3bHV7tL8/vOkxP9Kj/wBc/oNqRRCtUUAZfoAbPp1pf3N3v/M7qm254WU3UJ+1gJ31QCC1xNs0QCATcKSAAAAEnRSTlMANpjU8v+aBsj///////+b/55A9di0AAABhElEQVR4AZWTB2KDMBAERdDF1CQWooNAdPL/B+Z07kofd89Kiw3HDM6Ty8GCu88OO3Hw/CCMYosoDHzvQJ4HcfTyBVEccJPwgvjlG+LAw34f/bcJ32Gv/ltoKk1LhM0hPt1tcWSuAADfD97QBD4g/l1n6DKeyDTLi7ICqKBu2rapoQovm0ScQZKmSkqZdFD3um1brfsa3s6tMZgAIau6b89gAio/CMK7gCzE2VNCFNgqMHYNJNWgbwE9VAnWqi67VUD7AKQGlVwCKoP+3veQqRT5R+DrCgx8f5BWQBZjr/VZ634spBVQHYhx6Kl/GAV0ygqkCk8IjBrXj1DkmbSPgU6Iqmqt68q8S+0AITPQGmg1oZQVSCU0DRhP51d2WW4HxDCIxKjTuQIfGJfX/XBRWdfidPH407ys28aZ2ynaT9EiY8qTWtd13xeXHXOVXRSaHQ0pYp1fmQOorov2RzYfx8+b342yHfnZo9GbN7I26zbzw3l4TYHFusw0vITz/NX4P9H4fwD0qFKK7k25KgAAAABJRU5ErkJggg==" alt="" aria-hidden="true">',
-  transit: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="15" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 18l-2 3m12-3 2 3M7 8h10M8 13h.01M16 13h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-  transit2gis: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10a3 3 0 0 1 3 3v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-10a3 3 0 0 1 3-3Z" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M6.5 8.3h11v4.2h-11zM8 18.5 6.5 21M16 18.5l1.5 2.5M8 15h.01M16 15h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  walk: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14.5" cy="4.5" r="2.2" fill="currentColor"/><path d="m12.8 8-3.1 4.1 3.4 2.1 1.5 6.3m-4.6-8.4-3.8 3.3-2.2 4.1m8.7-7.4 3.9 2.8 2.7.4M12 8l3.5 1.1 2.2 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  transit: '<img class="route-glyph" src="assets/directions_transit.svg" alt="" aria-hidden="true">',
+  transit2gis: '<img class="route-glyph" src="assets/directions_transit.svg" alt="" aria-hidden="true">',
+  walk: '<img class="route-glyph" src="assets/directions_walk.svg" alt="" aria-hidden="true">',
   walkYandex: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14.836 15.133a.7.7 0 0 1 .11.217l1.4 4.734a.716.716 0 0 1-.516.889.76.76 0 0 1-.909-.447l-1.672-4.413-2.815-2.707a1.01 1.01 0 0 1-.29-.93l.6-3.292-1.352.385-1.191 2.664a.635.635 0 0 1-.82.32.593.593 0 0 1-.34-.766L8.242 8.78a.63.63 0 0 1 .308-.332l.077-.037 3.008-1.478.021-.008.015-.005a.94.94 0 0 1 .6-.089c.269.05.5.199.615.425s.154.641.154.641c.046.256.062.508.078.76q.01.168.024.337c.024.364.023.724.015 1.084-.021.718-.07 1.433-.17 2.14l-.053.418 1.833 2.407z"/></svg>',
   copy: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
   share: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4m-6.6 7 6.6 4.1"/></svg>'
@@ -29,7 +29,7 @@ function announce(message) {
   clearTimeout(state.toastTimer); state.toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
 }
 function setSheet(next) {
-  if (!matchMedia('(max-width: 700px)').matches) return;
+  if (!matchMedia('(max-width: 900px)').matches) return;
   const panel = $('#panel'); panel.dataset.sheet = next;
   const expanded = next === 'expanded';
   $('#sheet-toggle').setAttribute('aria-expanded', String(expanded));
@@ -40,9 +40,65 @@ function setSheet(next) {
 }
 function fitMap(places) {
   if (!state.map || !places.length) return;
-  if (places.length === 1) { state.map.setCenter([places[0].lat, places[0].lon], 12, { duration: 250 }); return; }
+  const useMapMargin = !matchMedia('(max-width: 900px)').matches && !$('#detail').hidden;
+  if (places.length === 1) { state.map.setCenter([places[0].lat, places[0].lon], 12, { duration: 250, useMapMargin }); return; }
   const lats = places.map(p => p.lat), lons = places.map(p => p.lon);
-  state.map.setBounds([[Math.min(...lats), Math.min(...lons)], [Math.max(...lats), Math.max(...lons)]], { checkZoomRange: true, zoomMargin: [70, 55, 90, matchMedia('(max-width: 700px)').matches ? 50 : 440], duration: 280 });
+  state.map.setBounds([[Math.min(...lats), Math.min(...lons)], [Math.max(...lats), Math.max(...lons)]], { checkZoomRange: true, useMapMargin, zoomMargin: [70, 55, 90, matchMedia('(max-width: 900px)').matches ? 50 : 440], duration: 280 });
+}
+function defaultMapView() {
+  return matchMedia('(max-width: 900px)').matches
+    ? { center: [58.8, 34], zoom: 5 }
+    : { center: [60.3, 35], zoom: 6 };
+}
+function syncOverlayMargin(key, element, enabled) {
+  if (!enabled || !element || element.hidden) {
+    state[key]?.remove();
+    state[key] = null;
+    return;
+  }
+  const mapRect = $('#map').getBoundingClientRect();
+  const rect = element.getBoundingClientRect();
+  const left = Math.max(0, rect.left - mapRect.left);
+  const top = Math.max(0, rect.top - mapRect.top);
+  const area = {
+    left,
+    top,
+    width: Math.max(0, Math.min(rect.right, mapRect.right) - (mapRect.left + left)),
+    height: Math.max(0, Math.min(rect.bottom, mapRect.bottom) - (mapRect.top + top))
+  };
+  if (!area.width || !area.height) {
+    state[key]?.remove();
+    state[key] = null;
+    return;
+  }
+  if (state[key]) state[key].setArea(area);
+  else state[key] = state.map.margin.addArea(area);
+}
+function syncMapOverlayMargins() {
+  if (!state.map) return;
+  const desktop = !matchMedia('(max-width: 900px)').matches;
+  syncOverlayMargin('detailMargin', $('#detail'), desktop && !$('#detail').hidden);
+  syncOverlayMargin('toolsMargin', $('.map-tools'), desktop);
+}
+function centerPlaceOnMap(place, zoom, duration) {
+  syncMapOverlayMargins();
+  state.map?.setCenter([place.lat, place.lon], zoom, {
+    duration,
+    useMapMargin: !matchMedia('(max-width: 900px)').matches
+  });
+}
+function syncMapControls() {
+  if (!state.map || !state.typeSelector || !state.fullscreenControl) return;
+  const mobile = matchMedia('(max-width: 900px)').matches;
+  if (state.mobileMapControls === mobile) return;
+  if (mobile) {
+    state.map.controls.remove(state.typeSelector);
+    state.map.controls.remove(state.fullscreenControl);
+  } else {
+    state.map.controls.add(state.typeSelector);
+    state.map.controls.add(state.fullscreenControl);
+  }
+  state.mobileMapControls = mobile;
 }
 function setUrl() {
   const url = writeLocationToUrl({ forestry: state.selectedForestry, placeId: state.activeId });
@@ -60,15 +116,15 @@ function renderPlaces() {
     $('#panel-eyebrow').textContent = 'Выбранное лесничество';
     $('#panel-title').textContent = `${state.selectedForestry} лесничество`;
     $('#panel-subtitle').textContent = 'Выберите точку, чтобы посмотреть сведения и маршрут.';
-    $('#list-heading').textContent = 'Участки';
     $('#result-count').textContent = matches.length;
+    $('#result-count').setAttribute('aria-label', `${matches.length} участков`);
     $('#places').innerHTML = matches.length ? matches.map(place => `<div class="place-card ${state.activeId === place.id ? 'active' : ''}"><button type="button" class="place" data-id="${escapeHtml(place.id)}" aria-current="${state.activeId === place.id ? 'true' : 'false'}"><span class="place-top"><span class="place-name">${placeLabel(place)}</span><span class="place-count" aria-hidden="true">↗</span></span>${place.district ? `<span class="place-meta">${escapeHtml(place.district)}</span>` : ''}${place.nearestSettlement ? `<span class="place-settlement">Рядом: ${escapeHtml(place.nearestSettlement)}</span>` : ''}</button>${districtFolders.includes(place.forestry) ? `<a class="place-folder-link" href="${escapeHtml(districtFolderUrl(place.forestry))}" target="_blank" rel="noopener">Схемы лесничества ↗</a>` : ''}</div>`).join('') : '<div class="empty">В этом лесничестве пока нет точек.</div>';
   } else {
     const foresties = [...groups.entries()].sort(([a], [b]) => a.localeCompare(b, 'ru'));
     $('#panel-eyebrow').textContent = 'Выбор на карте'; $('#panel-title').textContent = 'Лесничества';
     $('#panel-subtitle').textContent = 'Выберите лесничество, чтобы увидеть его точки.';
-    $('#list-heading').textContent = 'Лесничества';
     $('#result-count').textContent = foresties.length;
+    $('#result-count').setAttribute('aria-label', `${foresties.length} лесничеств`);
     $('#places').innerHTML = foresties.length ? foresties.map(([forestry, places]) => `<button type="button" class="place forestry-place" data-forestry="${escapeHtml(forestry)}"><span class="place-top"><span class="place-name">${escapeHtml(forestry)} лесничество</span><span class="place-count">${places.length} ${places.length === 1 ? 'точка' : places.length < 5 ? 'точки' : 'точек'}</span></span><span class="place-meta">Показать точки на карте</span></button>`).join('') : '<div class="empty">По запросу ничего не найдено. Попробуйте другое название или координату.</div>';
   }
   $('#count-label').textContent = `${state.places.length} мест · ${new Set(state.places.map(p => p.forestry)).size} лесничеств`;
@@ -83,11 +139,13 @@ function renderPlaces() {
 }
 function selectForestry(name) {
   state.previousForestry = state.selectedForestry; state.selectedForestry = name; state.activeId = null;
+  state.detailMargin?.remove(); state.detailMargin = null;
   state.map?.setType('yandex#map');
   $('#detail').hidden = true; renderPlaces(); fitMap(state.places.filter(p => p.forestry === name)); setUrl(); setSheet('expanded');
 }
 function showAllForestries() {
   state.selectedForestry = null; state.activeId = null; $('#detail').hidden = true;
+  state.detailMargin?.remove(); state.detailMargin = null;
   state.map?.setType('yandex#map');
   renderPlaces(); fitMap(state.places); setUrl(); setSheet('expanded');
 }
@@ -139,6 +197,10 @@ function selectPlace(id, pan = false, { writeHistory = true } = {}) {
     const expanded = $('#detail').classList.toggle('detail-expanded');
     $('#detail .detail-expand').setAttribute('aria-expanded', String(expanded));
     $('#detail .detail-expand').setAttribute('aria-label', expanded ? 'Свернуть карточку места' : 'Развернуть карточку места');
+    requestAnimationFrame(() => {
+      const selected = state.places.find(item => item.id === state.activeId);
+      if (selected && !matchMedia('(max-width: 900px)').matches) centerPlaceOnMap(selected, state.map?.getZoom() || 13, 180);
+    });
   });
   $('#detail .detail-help').addEventListener('click', openHelp);
   $('#detail .copy-coords').addEventListener('click', async () => { try { await navigator.clipboard.writeText(`${Number(place.lat).toFixed(6)}, ${Number(place.lon).toFixed(6)}`); announce('Координаты скопированы'); } catch { announce('Копирование недоступно в этом браузере'); } });
@@ -156,12 +218,13 @@ function selectPlace(id, pan = false, { writeHistory = true } = {}) {
       else { await navigator.clipboard.writeText(`${shareText}\n\n${url}`); announce('Описание и ссылка скопированы'); }
     } catch (error) { if (error.name !== 'AbortError') announce('Не удалось поделиться местом'); }
   });
-  if (state.map && pan) state.map.setCenter([place.lat, place.lon], 13, { duration: 300 });
+  if (state.map && pan) centerPlaceOnMap(place, 13, 300);
   renderPlaces(); if (writeHistory) { const url=writeLocationToUrl({ forestry:state.selectedForestry, placeId:state.activeId }); history.pushState({ forestry:place.forestry, placeId:place.id }, '', `${url.pathname}${url.search}${url.hash}`); }
 }
 function closePlace() {
   const closedId = state.activeId; const closedPlace = state.places.find(p => p.id === closedId);
   state.activeId = null; $('#detail').hidden = true;
+  state.detailMargin?.remove(); state.detailMargin = null;
   state.map?.setType('yandex#map');
   state.selectedForestry = state.previousForestry; state.previousForestry = null;
   renderPlaces(); fitMap(state.selectedForestry ? state.places.filter(p => p.forestry === state.selectedForestry) : state.places); setUrl();
@@ -172,6 +235,7 @@ function closePlace() {
   setSheet('expanded');
 }
 function restoreUrlState() {
+  state.detailMargin?.remove(); state.detailMargin = null;
   const { forestry, placeId } = readLocationFromUrl();
   state.selectedForestry = state.places.some(p => p.forestry === forestry) ? forestry : null;
   renderPlaces();
@@ -220,7 +284,14 @@ function initMap() {
     clearTimeout(timer);
     try {
       $('.map-area').classList.remove('has-map-error','demo-map');
-      state.map = new window.ymaps.Map('map', { center:[59.8,31], zoom:7, type:'yandex#map', controls:['zoomControl','typeSelector','fullscreenControl'] }, { suppressMapOpenBlock:false });
+      const initialView = defaultMapView();
+      state.map = new window.ymaps.Map('map', { center:initialView.center, zoom:initialView.zoom, type:'yandex#map', controls:['zoomControl'] }, { suppressMapOpenBlock:false });
+      state.typeSelector = new window.ymaps.control.TypeSelector({ options:{ adjustMapMargin:true } });
+      state.fullscreenControl = new window.ymaps.control.FullscreenControl({ options:{ adjustMapMargin:true } });
+      state.map.controls.add(state.typeSelector);
+      state.map.controls.add(state.fullscreenControl);
+      state.mobileMapControls = false;
+      syncMapControls();
       await loadData();
       state.cluster = new window.ymaps.Clusterer({ preset:'islands#darkGreenClusterIcons', groupByCoordinates:false, clusterDisableClickZoom:false });
       for (const place of state.places) {
@@ -230,8 +301,9 @@ function initMap() {
       state.map.geoObjects.add(state.cluster);
       renderPlaces();
       const start = readLocationFromUrl();
-      if (start.placeId && state.places.some(p=>p.id===start.placeId)) { const place=state.places.find(p=>p.id===start.placeId); state.map.setCenter([place.lat,place.lon],12); }
-      else fitMap(state.selectedForestry ? state.places.filter(p=>p.forestry===state.selectedForestry) : state.places);
+      if (start.placeId && state.places.some(p=>p.id===start.placeId)) { const place=state.places.find(p=>p.id===start.placeId); centerPlaceOnMap(place,12,0); }
+      else if (state.selectedForestry) fitMap(state.places.filter(p=>p.forestry===state.selectedForestry));
+      else state.map.setCenter(initialView.center, initialView.zoom);
       setTimeout(()=>state.map?.container.fitToViewport(),100);
       $('#map-message').hidden = true; $('#map-error').hidden = true; $('#panel').inert=false; $('#panel').classList.remove('map-unavailable');
       $('#startup-loader').hidden = true; document.body.classList.remove('map-booting');
@@ -265,7 +337,7 @@ $('#fit-all').addEventListener('click', () => fitMap(state.selectedForestry ? st
 $('#locate').addEventListener('click', locateUser);
 $('#sheet-toggle').addEventListener('click', () => setSheet($('#panel').dataset.sheet==='expanded' ? 'peek' : 'expanded'));
 $('#collapse-panel').addEventListener('click', () => {
-  if (matchMedia('(min-width: 701px)').matches) {
+  if (matchMedia('(min-width: 901px)').matches) {
     const workspace=$('.workspace'); workspace.classList.add('panel-collapsed');
     $('#expand-panel').focus();
   } else setSheet($('#panel').dataset.sheet === 'collapsed' ? 'expanded' : 'collapsed');
@@ -300,11 +372,17 @@ $('#sheet-handle').addEventListener('pointerup', event => {
   else index=(index+1)%3;
   setSheet(states[index]);
 });
-if (matchMedia('(max-width: 700px)').matches) setSheet('expanded');
+if (matchMedia('(max-width: 900px)').matches) setSheet('expanded');
 window.addEventListener('resize', () => {
-  if (window.matchMedia('(min-width: 701px)').matches) $('#panel').dataset.sheet='peek';
+  syncMapControls();
+  if (window.matchMedia('(min-width: 901px)').matches) $('#panel').dataset.sheet='peek';
   else $('.workspace').classList.remove('panel-collapsed');
-  state.map?.container.fitToViewport();
+  requestAnimationFrame(() => {
+    state.map?.container.fitToViewport();
+    syncMapOverlayMargins();
+    const place = state.places.find(item => item.id === state.activeId);
+    if (place && !matchMedia('(max-width: 900px)').matches) centerPlaceOnMap(place, state.map.getZoom(), 180);
+  });
 });
 window.addEventListener('popstate', () => { state.activeId=null; $('#detail').hidden=true; restoreUrlState(); });
 initMap();

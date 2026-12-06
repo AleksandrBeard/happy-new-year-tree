@@ -7,15 +7,45 @@
   <meta name="description" content="Карта мест заготовки новогодних елей в Ленинградской области. Справочные координаты, лесничества и ссылки для построения маршрута.">
   <title>Еловый маршрут — карта мест заготовки елей</title>
   <link rel="preconnect" href="https://api-maps.yandex.ru">
-  <link rel="stylesheet" href="styles.css?v=20261206mapclick3">
+  <link rel="stylesheet" href="styles.css?v=20261206maplayout18">
   <script src="config.js"></script>
-  <script type="module" src="app.js?v=20261206mapclick3"></script>
+  <script type="module" src="app.js?v=20261206routes1"></script>
 </head>
 <body class="map-booting">
   <div id="startup-loader" class="startup-loader" role="status" aria-label="Загрузка карты"><span class="map-loader" aria-hidden="true"></span></div>
   <a class="skip-link" href="#places">Перейти к списку мест</a>
   <header class="topbar">
-    <svg class="header-forest" viewBox="0 0 1600 100" preserveAspectRatio="none" aria-hidden="true"><g fill="#dfe8e2"><path d="M0 100 43 45 30 49 62 8 95 49 81 45 125 100zm140 0 31-42-10 3 23-31 23 31-10-3 32 42zm220 0 48-59-16 5 37-45 37 45-16-5 48 59zm205 0 30-43-10 4 23-33 24 33-11-4 31 43zm215 0 48-57-15 4 35-42 35 42-15-4 48 57zm220 0 30-43-10 4 23-33 24 33-11-4 31 43zm205 0 48-57-15 4 35-42 35 42-15-4 48 57zm205 0 31-43-10 4 23-33 24 33-11-4 31 43z"/><path d="M115 100 141 66l-8 3 19-28 20 28-9-3 26 34zm265 0 29-36-9 3 21-29 22 29-10-3 30 36zm410 0 26-35-8 3 19-28 20 28-9-3 27 35zm405 0 29-36-9 3 21-29 22 29-10-3 30 36z" fill="#cbdacf"/></g></svg>
+    <svg class="header-forest" viewBox="0 0 1600 100" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="forest-haze" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#edf3f0" stop-opacity="0"/><stop offset=".48" stop-color="#f5f8f6" stop-opacity=".64"/><stop offset="1" stop-color="#edf3f0" stop-opacity="0"/></linearGradient>
+      </defs>
+      <g class="forest-mid" fill="#628477">
+        <g class="forest-tree wind-a" style="transform-origin:112px 100px"><path d="M85 100 96 83 91 84 101 72 96 73 107 57 103 58 112 40 121 58 117 57 128 73 123 72 133 84 128 83 140 100z"/><path d="m95 83 17-4 16 4M101 72l11-3 11 3m-16-14 5-2 5 2" fill="none" stroke="#dce8e2" stroke-width="1.4" stroke-linecap="round" opacity=".78"/></g>
+        <g class="forest-tree wind-b" style="transform-origin:289px 100px"><path d="M261 100 275 80 269 82 281 66 276 68 287 49 283 50 296 27 307 50 303 49 315 68 309 66 322 82 316 80 331 100z"/><path d="m275 80 21-5 20 5m-35-14 15-4 16 4m-25-17 9-3 10 3" fill="none" stroke="#dce8e2" stroke-width="1.5" stroke-linecap="round" opacity=".8"/></g>
+        <g class="forest-tree wind-c" style="transform-origin:486px 100px"><path d="M462 100 473 84 468 85 480 70 475 71 487 53 483 54 495 34 506 54 501 53 513 71 508 70 520 85 514 84 526 100z"/><path d="m473 84 14-4 17 4m-24-14 7-3 8 3m-13-16 8-2 7 2" fill="none" stroke="#dce8e2" stroke-width="1.4" stroke-linecap="round" opacity=".78"/></g>
+        <g class="forest-tree wind-a" style="transform-origin:686px 100px"><path d="M658 100 672 80 666 82 678 66 673 68 684 48 680 49 692 25 704 49 700 48 711 68 706 66 718 82 712 80 726 100z"/><path d="m672 80 20-5 20 5m-34-14 14-4 15 4m-25-18 10-3 9 3" fill="none" stroke="#dce8e2" stroke-width="1.5" stroke-linecap="round" opacity=".8"/></g>
+        <g class="forest-tree wind-b" style="transform-origin:873px 100px"><path d="M846 100 859 81 854 82 865 67 860 68 872 51 868 52 880 31 891 52 887 51 899 68 894 67 905 82 900 81 913 100z"/><path d="m859 81 21-5 19 5m-34-14 15-4 14 4m-25-16 11-3 9 3" fill="none" stroke="#dce8e2" stroke-width="1.4" stroke-linecap="round" opacity=".78"/></g>
+        <g class="forest-tree wind-c" style="transform-origin:1085px 100px"><path d="M1058 100 1071 80 1066 81 1078 65 1073 67 1083 50 1080 51 1092 28 1104 51 1100 50 1111 67 1106 65 1118 81 1113 80 1127 100z"/><path d="m1071 80 21-5 21 5m-34-15 14-4 14 4m-26-16 11-3 10 3" fill="none" stroke="#dce8e2" stroke-width="1.5" stroke-linecap="round" opacity=".8"/></g>
+        <g class="forest-tree wind-a" style="transform-origin:1282px 100px"><path d="M1256 100 1268 83 1263 84 1275 68 1270 69 1280 54 1277 55 1288 35 1300 55 1296 54 1307 69 1302 68 1313 84 1308 83 1320 100z"/><path d="m1268 83 20-5 20 5m-33-15 14-4 14 4m-25-15 10-3 10 3" fill="none" stroke="#dce8e2" stroke-width="1.4" stroke-linecap="round" opacity=".78"/></g>
+        <g class="forest-tree wind-b" style="transform-origin:1492px 100px"><path d="M1462 100 1477 78 1471 80 1483 63 1478 65 1490 45 1486 46 1498 22 1510 46 1506 45 1518 65 1513 63 1525 80 1519 78 1534 100z"/><path d="m1477 78 21-5 20 5m-35-15 15-4 15 4m-25-18 10-3 10 3" fill="none" stroke="#dce8e2" stroke-width="1.5" stroke-linecap="round" opacity=".8"/></g>
+      </g>
+      <path class="forest-mist" d="M0 72c190-15 282 8 456-1s256-13 426-3 262 8 384-1 210-5 334 3v30H0z" fill="url(#forest-haze)"/>
+      <g class="forest-near" fill="#254d41">
+        <g class="forest-tree wind-c" style="transform-origin:24px 100px"><path d="M-14 100 0 76-6 78 8 59 2 61 16 40 12 41 25 14 39 41 34 40 48 61 42 59 56 78 50 76 65 100z"/><path d="M-2 77 16 72l24 6M7 60l10-4 12 4M12 42l13-3 10 3" fill="none" stroke="#d5e2dc" stroke-width="1.6" stroke-linecap="round" opacity=".76"/></g>
+        <g class="forest-tree wind-a" style="transform-origin:1578px 100px"><path d="M1542 100 1557 77 1551 79 1564 61 1558 63 1571 42 1567 43 1580 12 1594 43 1589 42 1602 63 1596 61 1609 79 1603 77 1618 100z"/><path d="m1557 77 23-6 22 6m-38-14 16-4 15 4m-26-18 13-3 12 3" fill="none" stroke="#d5e2dc" stroke-width="1.6" stroke-linecap="round" opacity=".76"/></g>
+        <path d="M185 100 197 82 192 83 204 67 199 68 210 51 206 52 218 29 230 52 226 51 237 68 232 67 244 83 239 82 251 100zm354 0 14-22-6 2 13-18-5 1 13-20 14 21-5-1 13 18-6-2 14 21zm405 0 15-23-6 2 13-18-5 1 13-21 14 21-5-1 13 18-6-2 15 23zm415 0 12-18-5 1 12-16-5 1 12-19 13 19-5-1 12 16-5-1 12 18z"/>
+      </g>
+      <g class="forest-shed" fill="#f7fbf8">
+        <circle cx="118" cy="78" r="1.1"/><circle cx="121" cy="79" r=".8"/><circle cx="115" cy="80" r=".7"/>
+        <circle cx="1581" cy="71" r="1.1"/><circle cx="1584" cy="72" r=".8"/><circle cx="1578" cy="73" r=".7"/>
+      </g>
+      <g class="forest-snow snow-far" fill="#f8fbfa">
+        <circle cx="92" cy="12" r=".8"/><circle cx="188" cy="33" r=".65"/><circle cx="337" cy="17" r=".7"/><circle cx="430" cy="7" r=".8"/><circle cx="558" cy="28" r=".65"/><circle cx="641" cy="11" r=".7"/><circle cx="783" cy="23" r=".85"/><circle cx="944" cy="8" r=".7"/><circle cx="1018" cy="37" r=".7"/><circle cx="1160" cy="14" r=".8"/><circle cx="1244" cy="29" r=".65"/><circle cx="1388" cy="10" r=".75"/><circle cx="1470" cy="33" r=".7"/>
+      </g>
+      <g class="forest-snow snow-near" fill="#fff">
+        <circle cx="245" cy="18" r="1.1"/><circle cx="512" cy="41" r="1"/><circle cx="736" cy="7" r="1.15"/><circle cx="906" cy="31" r="1"/><circle cx="1118" cy="23" r="1.15"/><circle cx="1328" cy="6" r="1"/><circle cx="1534" cy="36" r="1.1"/>
+      </g>
+    </svg>
     <a class="brand" href="./" aria-label="Еловый маршрут — на главную"><span class="brand-mark" aria-hidden="true">✳</span><span><strong>Еловый маршрут</strong><small>Ленинградская область · сезон 2026</small></span></a>
     <div class="header-prompt"><span class="eyebrow">Зимний атлас</span><strong>Найдите свою новогоднюю ель</strong></div>
     <div class="header-legend" role="group" aria-label="Обозначения карты">
@@ -39,15 +69,14 @@
     <aside class="panel" id="panel" aria-label="Список лесничеств и участков" data-sheet="expanded">
       <div class="sheet-handle" id="sheet-handle"><button id="sheet-toggle" type="button" aria-label="Свернуть список" aria-expanded="true"><span></span></button></div>
       <div class="panel-content">
-        <div class="panel-head"><div class="panel-title-group"><div class="eyebrow" id="panel-eyebrow">Выбор на карте</div><h1 id="panel-title">Лесничества</h1><p id="panel-subtitle">Выберите лесничество, чтобы увидеть его участки.</p></div><div class="panel-head-actions" role="group" aria-label="Действия со списком"><button id="back-forestries" class="icon-button panel-action" type="button" aria-label="Все лесничества" title="Все лесничества" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7"/></svg></button><button id="help-open-mobile" class="icon-button panel-action help-icon-button" type="button" aria-label="Справка и источники" title="Справка и источники"><span aria-hidden="true">i</span></button><button id="collapse-panel" class="icon-button collapse-panel" type="button" aria-label="Свернуть список"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div></div>
-        <div class="list-header"><span class="list-heading-group"><strong id="list-heading">Лесничества</strong><span id="result-count"></span></span></div>
+        <div class="panel-head"><div class="panel-title-group"><div class="eyebrow" id="panel-eyebrow">Выбор на карте</div><div class="panel-title-row"><h1 id="panel-title">Лесничества</h1><span id="result-count" class="count-badge" role="img" aria-label="Количество лесничеств"></span></div><p id="panel-subtitle">Выберите лесничество, чтобы увидеть его участки.</p></div><div class="panel-head-actions" role="group" aria-label="Действия со списком"><button id="back-forestries" class="icon-button panel-action" type="button" aria-label="Все лесничества" title="Все лесничества" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7"/></svg></button><button id="help-open-mobile" class="icon-button panel-action help-icon-button" type="button" aria-label="Справка и источники" title="Справка и источники"><span aria-hidden="true">i</span></button><button id="collapse-panel" class="icon-button collapse-panel" type="button" aria-label="Свернуть список"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div></div>
         <div class="places" id="places" tabindex="-1" aria-live="polite"></div>
       </div>
     </aside>
     <article id="detail" class="detail" aria-label="Выбранное место" hidden></article>
   </main>
   <dialog id="help-dialog" class="help-dialog" aria-labelledby="help-title">
-    <div class="dialog-head"><div><div class="eyebrow">Перед поездкой</div><h2 id="help-title">Справка и источники</h2></div><button id="help-close" class="icon-button" type="button" aria-label="Закрыть справку">×</button></div>
+    <div class="dialog-head"><div><div class="eyebrow">Перед поездкой</div><h2 id="help-title">Справка и источники</h2></div><button id="help-close" class="icon-button" type="button" aria-label="Закрыть справку"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
     <div class="help-body"><section><h3>Правила сезона</h3><div id="official-links"></div><p class="fineprint">Проверьте актуальные условия и порядок оформления договора на официальных сайтах. Уточняйте доступность участка у лесничества и заготавливайте ель только при наличии договора.</p></section><section id="selected-scheme-section" hidden><h3>Схема для выбранной точки</h3><p id="selected-scheme-description"></p><a id="selected-scheme-link" class="source-link" target="_blank" rel="noopener"></a></section><section><h3>Схемы по районам</h3><p>Откройте папку нужного района, чтобы посмотреть исходные схемы.</p><div id="district-folders"></div></section><section><h3>Контакты лесничеств</h3><p>Телефоны на карте не публикуются. Актуальные адреса, телефоны и режим работы смотрите в официальном справочнике Комитета по природным ресурсам.</p><a class="source-link" href="https://kpr.lenobl.ru/ru/deiatelnost/lesopolzovanie/vnimaniyu-grazhdan/zagotovka-drevesiny-dlya-sobstvennyh-nuzhd/adresa-i-telefony-lesnichestv-filialov-lokgu-lenoblles-naimenovanie-le/" target="_blank" rel="noopener">Официальный справочник адресов и контактов ↗</a></section><section><h3>О точках на карте</h3><p>Координаты извлечены из опубликованных схем и могут требовать сверки с оригиналом. Метка не показывает границы участка и не подтверждает разрешение на заготовку или проезд. Маршрутные сервисы могут вести только к ближайшей доступной дороге.</p></section></div>
   </dialog>
 </body>
