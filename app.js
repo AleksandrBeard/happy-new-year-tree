@@ -83,10 +83,12 @@ function renderPlaces() {
 }
 function selectForestry(name) {
   state.previousForestry = state.selectedForestry; state.selectedForestry = name; state.activeId = null;
+  state.map?.setType('yandex#map');
   $('#detail').hidden = true; renderPlaces(); fitMap(state.places.filter(p => p.forestry === name)); setUrl(); setSheet('expanded');
 }
 function showAllForestries() {
   state.selectedForestry = null; state.activeId = null; $('#detail').hidden = true;
+  state.map?.setType('yandex#map');
   renderPlaces(); fitMap(state.places); setUrl(); setSheet('expanded');
 }
 function routeGrid(links) {
@@ -98,6 +100,7 @@ function selectPlace(id, pan = false, { writeHistory = true } = {}) {
   if (!state.activeId) state.previousForestry = state.selectedForestry;
   if (!state.selectedForestry) state.selectedForestry = place.forestry;
   state.activeId = id;
+  state.map?.setType('yandex#satellite');
   const route = routeLinks(place);
   const formattedPlace = formatPlaceLabel(place);
   const forestryLabel = `${place.forestry} лесничество`;
@@ -159,6 +162,7 @@ function selectPlace(id, pan = false, { writeHistory = true } = {}) {
 function closePlace() {
   const closedId = state.activeId; const closedPlace = state.places.find(p => p.id === closedId);
   state.activeId = null; $('#detail').hidden = true;
+  state.map?.setType('yandex#map');
   state.selectedForestry = state.previousForestry; state.previousForestry = null;
   renderPlaces(); fitMap(state.selectedForestry ? state.places.filter(p => p.forestry === state.selectedForestry) : state.places); setUrl();
   const returnTarget = state.selectedForestry
@@ -172,7 +176,10 @@ function restoreUrlState() {
   state.selectedForestry = state.places.some(p => p.forestry === forestry) ? forestry : null;
   renderPlaces();
   if (placeId && state.places.some(p => p.id === placeId)) selectPlace(placeId, false, { writeHistory: false });
-  else if (state.selectedForestry) fitMap(state.places.filter(p => p.forestry === state.selectedForestry));
+  else {
+    state.map?.setType('yandex#map');
+    if (state.selectedForestry) fitMap(state.places.filter(p => p.forestry === state.selectedForestry));
+  }
 }
 async function loadData() {
   const [placesResponse, linksResponse] = await Promise.all([fetch('data/locations.json?v=20261206note4'), fetch('data/official-links.json')]);
@@ -213,12 +220,12 @@ function initMap() {
     clearTimeout(timer);
     try {
       $('.map-area').classList.remove('has-map-error','demo-map');
-      state.map = new window.ymaps.Map('map', { center:[59.8,31], zoom:7, controls:['zoomControl','typeSelector','fullscreenControl'] }, { suppressMapOpenBlock:false });
+      state.map = new window.ymaps.Map('map', { center:[59.8,31], zoom:7, type:'yandex#map', controls:['zoomControl','typeSelector','fullscreenControl'] }, { suppressMapOpenBlock:false });
       await loadData();
       state.cluster = new window.ymaps.Clusterer({ preset:'islands#darkGreenClusterIcons', groupByCoordinates:false, clusterDisableClickZoom:false });
       for (const place of state.places) {
-        const marker = new window.ymaps.Placemark([place.lat,place.lon], { balloonContentHeader:placeLabel(place), hintContent:placeLabel(place) }, { preset:'islands#circleDotIcon', iconColor:'#c48646', zIndex:1 });
-        marker.events.add('click', () => selectPlace(place.id)); state.markers.set(place.id,marker); state.cluster.add(marker);
+        const marker = new window.ymaps.Placemark([place.lat,place.lon], { hintContent:placeLabel(place) }, { preset:'islands#circleDotIcon', iconColor:'#c48646', zIndex:1, openBalloonOnClick:false });
+        marker.events.add('click', event => { event.preventDefault(); selectPlace(place.id, true); }); state.markers.set(place.id,marker); state.cluster.add(marker);
       }
       state.map.geoObjects.add(state.cluster);
       renderPlaces();

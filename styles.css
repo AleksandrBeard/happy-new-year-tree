@@ -174,3 +174,4 @@ body.map-booting>:not(#startup-loader){visibility:hidden!important;pointer-event
 .startup-loader{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:#e8eeea}
 .startup-loader[hidden]{display:none}
 .startup-loader .map-loader{width:40px;height:40px;border-width:4px}
+@media(min-width:701px){.workspace.panel-collapsed .detail:not([hidden]){display:block;left:18px;right:auto;width:min(390px,calc(100% - 36px))}}
