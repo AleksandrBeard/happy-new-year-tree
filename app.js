@@ -1,180 +1,280 @@
-const $ = (selector) => document.querySelector(selector);
-const state = { places: [], markers: new Map(), map: null, cluster: null, activeId: null, selectedForestry: null, previousForestry: null };
+import { routeLinks, distanceKm, readLocationFromUrl, writeLocationToUrl, formatPlaceLabel } from './core.mjs';
 
-function safeText(value, fallback = '') { return value == null || value === '' ? fallback : String(value); }
-function escapeHtml(value) { return String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]); }
-function label(place) {
-  const bits = [place.forestry && `${place.forestry} лесничество`, place.quarter && `квартал ${place.quarter}`, place.compartments && `выдел ${place.compartments}`].filter(Boolean);
-  if (!place.quarter && !place.compartments) bits.push(place.nearestSettlement || `${place.lat.toFixed(4)}, ${place.lon.toFixed(4)}`);
-  return escapeHtml(bits.join(' · ') || place.source);
+const $ = selector => document.querySelector(selector);
+const state = { places: [], markers: new Map(), map: null, cluster: null, userMarker: null, activeId: null, selectedForestry: null, previousForestry: null, userLocation: null, toastTimer: null, helpReturnTarget: null, demoMode: ['localhost', '127.0.0.1', '::1'].includes(location.hostname) || window.TREE_MAP_CONFIG?.demoMode === true };
+const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
+const districtFolders = ['Бокситогорское', 'Волосовское', 'Волховское', 'Всеволожское', 'Гатчинское', 'Кингисеппское', 'Киришское', 'Кировское', 'Лодейнопольское', 'Ломоносовское', 'Лужское', 'Любанское', 'Подпорожское', 'Приозерское', 'Рощинское', 'Северо-Западное', 'Сланцевское', 'Тихвинское', 'Учебно-опытное'];
+function districtFolderUrl(name) {
+  const url = new URL(`/d/Wkt-8C6U_SEGHg/${encodeURIComponent(name)}`, 'https://disk.yandex.ru');
+  url.searchParams.set('path', `/${name}`);
+  return url.href;
 }
-function routeLinks(place) {
-  const dest = `${place.lat},${place.lon}`;
-  return {
-    yandexCar: `https://yandex.ru/maps/?rtext=~${dest}&rtt=auto`,
-    yandexTransit: `https://yandex.ru/maps/?rtext=~${dest}&rtt=mt`,
-    yandexWalk: `https://yandex.ru/maps/?rtext=~${dest}&rtt=pd`,
-    twoGisCar: `https://2gis.ru/routeSearch/rsType/car/to/${place.lon},${place.lat}`,
-    twoGisTransit: `https://2gis.ru/routeSearch/rsType/bus/to/${place.lon},${place.lat}`,
-    twoGisWalk: `https://2gis.ru/routeSearch/rsType/pedestrian/to/${place.lon},${place.lat}`
-  };
-}
-const routeIcons = {
+const icon = {
   car: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 11 1.6-4.2A2 2 0 0 1 8.5 5.5h7a2 2 0 0 1 1.9 1.3L19 11l1.5 1.5v5h-2v-2H5.5v2h-2v-5L5 11Zm1.3 0h11.4l-1.2-3.2H7.5L6.3 11ZM7 13.2a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4Zm10 0a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4Z" fill="currentColor"/></svg>',
-  yandex: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#e44332" d="M12 1.8a8.2 8.2 0 0 0-8.2 8.2c0 5.7 8.2 12.2 8.2 12.2S20.2 15.7 20.2 10A8.2 8.2 0 0 0 12 1.8Z"/><circle cx="12" cy="10" r="3.1" fill="#fff"/><path d="M11.6 8.1h1.1v4h-1.1zm0 4.8h1.1V14h-1.1z" fill="#e44332"/></svg>',
-  twoGis: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="#2ca66f"/><path d="M7 9.2c.2-2.1 1.6-3.4 3.8-3.4 2.1 0 3.5 1.2 3.5 3.1 0 1.5-.8 2.5-2.4 4l-2.7 2.5h5.4v2.4H5.8v-2.1l4.5-4.2c1.1-1 1.7-1.6 1.7-2.5 0-.8-.5-1.3-1.3-1.3-.9 0-1.4.6-1.5 1.7L7 9.2Z" fill="#fff"/></svg>',
+  car2gis: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4.5 10.8 6.2 5.3A2.1 2.1 0 0 1 8.2 3.8h7.6a2.1 2.1 0 0 1 2 1.5l1.7 5.5 1.3 1.7v5.1h-2.5v-2H5.7v2H3.2v-5.1l1.3-1.7Zm3.1-.7h8.8L15.2 6H8.8l-1.2 4.1Zm-.8 2.2a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2Zm10.4 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2Z"/></svg>',
+  yandex: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#e44332" d="M12 1.8a8.2 8.2 0 0 0-8.2 8.2c0 5.7 8.2 12.2 8.2 12.2S20.2 15.7 20.2 10A8.2 8.2 0 0 0 12 1.8Z"/><circle cx="12" cy="10" r="3.1" fill="#fff"/></svg>',
+  twoGis: '<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAgVBMVEVHcEz////////////////////////////////39Nj/14z/vzj/twH/tAD/uRj/////yFv////s9vMAowAApgMZqh5mwGeGzIix3bHV7tL8/vOkxP9Kj/wBc/oNqRRCtUUAZfoAbPp1pf3N3v/M7qm254WU3UJ+1gJ31QCC1xNs0QCATcKSAAAAEnRSTlMANpjU8v+aBsj///////+b/55A9di0AAABhElEQVR4AZWTB2KDMBAERdDF1CQWooNAdPL/B+Z07kofd89Kiw3HDM6Ty8GCu88OO3Hw/CCMYosoDHzvQJ4HcfTyBVEccJPwgvjlG+LAw34f/bcJ32Gv/ltoKk1LhM0hPt1tcWSuAADfD97QBD4g/l1n6DKeyDTLi7ICqKBu2rapoQovm0ScQZKmSkqZdFD3um1brfsa3s6tMZgAIau6b89gAio/CMK7gCzE2VNCFNgqMHYNJNWgbwE9VAnWqi67VUD7AKQGlVwCKoP+3veQqRT5R+DrCgx8f5BWQBZjr/VZ634spBVQHYhx6Kl/GAV0ygqkCk8IjBrXj1DkmbSPgU6Iqmqt68q8S+0AITPQGmg1oZQVSCU0DRhP51d2WW4HxDCIxKjTuQIfGJfX/XBRWdfidPH407ys28aZ2ynaT9EiY8qTWtd13xeXHXOVXRSaHQ0pYp1fmQOorov2RzYfx8+b342yHfnZo9GbN7I26zbzw3l4TYHFusw0vITz/NX4P9H4fwD0qFKK7k25KgAAAABJRU5ErkJggg==" alt="" aria-hidden="true">',
   transit: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="15" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 18l-2 3m12-3 2 3M7 8h10M8 13h.01M16 13h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-  walk: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14.5" cy="4.5" r="2.2" fill="currentColor"/><path d="m12.8 8-3.1 4.1 3.4 2.1 1.5 6.3m-4.6-8.4-3.8 3.3-2.2 4.1m8.7-7.4 3.9 2.8 2.7.4M12 8l3.5 1.1 2.2 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  transit2gis: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10a3 3 0 0 1 3 3v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-10a3 3 0 0 1 3-3Z" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M6.5 8.3h11v4.2h-11zM8 18.5 6.5 21M16 18.5l1.5 2.5M8 15h.01M16 15h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  walk: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14.5" cy="4.5" r="2.2" fill="currentColor"/><path d="m12.8 8-3.1 4.1 3.4 2.1 1.5 6.3m-4.6-8.4-3.8 3.3-2.2 4.1m8.7-7.4 3.9 2.8 2.7.4M12 8l3.5 1.1 2.2 3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  walkYandex: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14.836 15.133a.7.7 0 0 1 .11.217l1.4 4.734a.716.716 0 0 1-.516.889.76.76 0 0 1-.909-.447l-1.672-4.413-2.815-2.707a1.01 1.01 0 0 1-.29-.93l.6-3.292-1.352.385-1.191 2.664a.635.635 0 0 1-.82.32.593.593 0 0 1-.34-.766L8.242 8.78a.63.63 0 0 1 .308-.332l.077-.037 3.008-1.478.021-.008.015-.005a.94.94 0 0 1 .6-.089c.269.05.5.199.615.425s.154.641.154.641c.046.256.062.508.078.76q.01.168.024.337c.024.364.023.724.015 1.084-.021.718-.07 1.433-.17 2.14l-.053.418 1.833 2.407z"/></svg>',
+  copy: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
+  share: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4m-6.6 7 6.6 4.1"/></svg>'
 };
-function setMobileSheetOpen(open) {
-  if (!window.matchMedia('(max-width: 760px)').matches) return;
-  $('#panel').classList.toggle('open', open);
-  $('#sheet-toggle').setAttribute('aria-expanded', String(open));
-  $('#sheet-toggle-label').textContent = open ? 'Свернуть список' : 'Развернуть список';
-  window.setTimeout(() => window.dispatchEvent(new Event('resize')), 320);
+
+function placeLabel(place) { return escapeHtml(formatPlaceLabel(place)); }
+function currentVisiblePlaces() { return state.places.filter(place => !state.selectedForestry || place.forestry === state.selectedForestry); }
+function announce(message) {
+  const toast = $('#toast'); toast.textContent = message; toast.hidden = false;
+  clearTimeout(state.toastTimer); state.toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
 }
-function fitMapToPlaces(places) {
+function setSheet(next) {
+  if (!matchMedia('(max-width: 700px)').matches) return;
+  const panel = $('#panel'); panel.dataset.sheet = next;
+  const expanded = next === 'expanded';
+  $('#sheet-toggle').setAttribute('aria-expanded', String(expanded));
+  $('#sheet-toggle').setAttribute('aria-label', expanded ? 'Свернуть список' : 'Развернуть список');
+  $('#collapse-panel').textContent = next === 'collapsed' ? '↑' : '↓';
+  $('#collapse-panel').setAttribute('aria-label', next === 'collapsed' ? 'Развернуть список' : 'Свернуть список');
+  $('#mobile-list').textContent = expanded ? 'Свернуть список' : 'Список мест';
+  $('#mobile-list').setAttribute('aria-label', expanded ? 'Свернуть список мест' : 'Открыть список мест');
+  requestAnimationFrame(() => state.map?.container.fitToViewport());
+}
+function fitMap(places) {
   if (!state.map || !places.length) return;
-  if (places.length === 1) {
-    state.map.setCenter([places[0].lat, places[0].lon], 11, { duration: 250 });
-    return;
-  }
-  const lats = places.map(place => place.lat);
-  const lons = places.map(place => place.lon);
-  state.map.setBounds([[Math.min(...lats), Math.min(...lons)], [Math.max(...lats), Math.max(...lons)]], { checkZoomRange: true, zoomMargin: 60, duration: 250 });
+  if (places.length === 1) { state.map.setCenter([places[0].lat, places[0].lon], 12, { duration: 250 }); return; }
+  const lats = places.map(p => p.lat), lons = places.map(p => p.lon);
+  state.map.setBounds([[Math.min(...lats), Math.min(...lons)], [Math.max(...lats), Math.max(...lons)]], { checkZoomRange: true, zoomMargin: [70, 55, 90, matchMedia('(max-width: 700px)').matches ? 50 : 440], duration: 280 });
+}
+function setUrl() {
+  const url = writeLocationToUrl({ forestry: state.selectedForestry, placeId: state.activeId });
+  history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
 }
 function renderPlaces() {
-  $('#panel').classList.toggle('showing-detail', Boolean(state.activeId));
-  $('#places').hidden = Boolean(state.activeId);
-  $('.results-heading').hidden = Boolean(state.activeId);
-  const visible = state.places.filter(place => !state.selectedForestry || place.forestry === state.selectedForestry);
-  const byForestry = new Map();
-  for (const place of visible) byForestry.set(place.forestry, [...(byForestry.get(place.forestry) || []), place]);
-
+  const matches = currentVisiblePlaces();
+  const panel = $('#panel');
+  panel.classList.toggle('has-selection', Boolean(state.activeId));
+  const groups = new Map();
+  matches.forEach(p => groups.set(p.forestry, [...(groups.get(p.forestry) || []), p]));
   if (state.selectedForestry) {
     $('#panel-eyebrow').textContent = 'Выбранное лесничество';
     $('#panel-title').textContent = `${state.selectedForestry} лесничество`;
-    $('#panel-subtitle').textContent = 'Выберите точку, чтобы открыть сведения и маршруты.';
-    $('#forestry-actions').hidden = false;
-    $('#back-forestries').hidden = false;
-    $('#list-heading').textContent = 'Участки';
-    $('#result-count').textContent = visible.length;
-    $('#places').innerHTML = visible.length ? visible.map(place => `<button type="button" class="place ${state.activeId === place.id ? 'active' : ''}" data-id="${escapeHtml(place.id)}"><span class="place-top"><span class="place-name">${label(place)}</span><span class="place-distance" aria-hidden="true">↗</span></span><span class="place-meta">${escapeHtml(safeText(place.district, 'Ленинградская область'))}</span>${place.nearestSettlement ? `<span class="place-settlement">Рядом: ${escapeHtml(place.nearestSettlement)}</span>` : ''}</button>`).join('') : '<div class="empty">В этом лесничестве нет точек.</div>';
+    $('#panel-subtitle').textContent = 'Выберите точку, чтобы посмотреть сведения и маршрут.';
+    $('#forestry-actions').hidden = false; $('#list-heading').textContent = 'Участки';
+    $('#result-count').textContent = matches.length;
+    $('#fit-forestry-label').textContent = state.selectedForestry;
+    $('#places').innerHTML = matches.length ? matches.map(place => `<div class="place-card ${state.activeId === place.id ? 'active' : ''}"><button type="button" class="place" data-id="${escapeHtml(place.id)}" aria-current="${state.activeId === place.id ? 'true' : 'false'}"><span class="place-top"><span class="place-name">${placeLabel(place)}</span><span class="place-count" aria-hidden="true">↗</span></span>${place.district ? `<span class="place-meta">${escapeHtml(place.district)}</span>` : ''}${place.nearestSettlement ? `<span class="place-settlement">Рядом: ${escapeHtml(place.nearestSettlement)}</span>` : ''}</button>${districtFolders.includes(place.forestry) ? `<a class="place-folder-link" href="${escapeHtml(districtFolderUrl(place.forestry))}" target="_blank" rel="noopener">Схемы лесничества ↗</a>` : ''}</div>`).join('') : '<div class="empty">В этом лесничестве пока нет точек.</div>';
   } else {
-    const foresties = [...byForestry.entries()].sort(([a], [b]) => a.localeCompare(b, 'ru'));
-    $('#panel-eyebrow').textContent = 'Выбор на карте';
-    $('#panel-title').textContent = 'Лесничества';
-    $('#panel-subtitle').textContent = 'Выберите лесничество, чтобы увидеть его участки.';
-    $('#forestry-actions').hidden = true;
-    $('#back-forestries').hidden = true;
-    $('#list-heading').textContent = 'Лесничества';
+    const foresties = [...groups.entries()].sort(([a], [b]) => a.localeCompare(b, 'ru'));
+    $('#panel-eyebrow').textContent = 'Выбор на карте'; $('#panel-title').textContent = 'Лесничества';
+    $('#panel-subtitle').textContent = 'Выберите лесничество, чтобы увидеть его точки.';
+    $('#forestry-actions').hidden = true; $('#list-heading').textContent = 'Лесничества';
     $('#result-count').textContent = foresties.length;
-    $('#places').innerHTML = foresties.length ? foresties.map(([forestry, places]) => `<button type="button" class="place forestry-place" data-forestry="${escapeHtml(forestry)}"><span class="place-top"><span class="place-name">${escapeHtml(forestry)} лесничество</span><span class="place-count">${places.length} ${places.length === 1 ? 'точка' : 'точек'}</span></span><span class="place-meta">Показать все точки на карте</span></button>`).join('') : '<div class="empty">Нет лесничеств с координатами.</div>';
+    $('#places').innerHTML = foresties.length ? foresties.map(([forestry, places]) => `<button type="button" class="place forestry-place" data-forestry="${escapeHtml(forestry)}"><span class="place-top"><span class="place-name">${escapeHtml(forestry)} лесничество</span><span class="place-count">${places.length} ${places.length === 1 ? 'точка' : places.length < 5 ? 'точки' : 'точек'}</span></span><span class="place-meta">Показать точки на карте</span></button>`).join('') : '<div class="empty">По запросу ничего не найдено. Попробуйте другое название или координату.</div>';
   }
-
-  $('#count-label').textContent = `${state.places.length} мест · ${new Set(state.places.map(place => place.forestry)).size} лесничеств`;
-  $('#fit-forestry').hidden = !state.selectedForestry;
-  $('#fit-forestry-label').textContent = state.selectedForestry ? `${state.selectedForestry} лесничество` : 'Все точки';
-  $('#fit-forestry').setAttribute('aria-label', state.selectedForestry ? `Показать все точки: ${state.selectedForestry} лесничество` : 'Показать все точки выбранного лесничества');
-  for (const [id, marker] of state.markers) marker.options.set('visible', visible.some(place => place.id === id));
-  document.querySelectorAll('.forestry-place').forEach(el => el.addEventListener('click', () => selectForestry(el.dataset.forestry)));
-  document.querySelectorAll('.place[data-id]').forEach(el => el.addEventListener('click', () => selectPlace(el.dataset.id, true)));
+  $('#count-label').textContent = `${state.places.length} мест · ${new Set(state.places.map(p => p.forestry)).size} лесничеств`;
+  const ids = new Set(matches.map(p => p.id));
+  for (const [id, marker] of state.markers) {
+    marker.options.set('visible', ids.has(id));
+    marker.options.set('iconColor', id === state.activeId ? '#173b32' : '#c48646');
+    marker.options.set('zIndex', id === state.activeId ? 100 : 1);
+  }
+  $('#places').querySelectorAll('[data-forestry]').forEach(el => el.addEventListener('click', () => selectForestry(el.dataset.forestry)));
+  $('#places').querySelectorAll('[data-id]').forEach(el => el.addEventListener('click', () => selectPlace(el.dataset.id, true)));
 }
-function selectForestry(forestry) {
-  state.selectedForestry = forestry;
-  state.activeId = null;
-  $('#detail').hidden = true;
-  renderPlaces();
-  fitMapToPlaces(state.places.filter(place => place.forestry === forestry));
-  setMobileSheetOpen(true);
+function selectForestry(name) {
+  state.previousForestry = state.selectedForestry; state.selectedForestry = name; state.activeId = null;
+  $('#detail').hidden = true; renderPlaces(); fitMap(state.places.filter(p => p.forestry === name)); setUrl(); setSheet('expanded');
 }
 function showAllForestries() {
-  state.selectedForestry = null;
-  state.activeId = null;
-  $('#detail').hidden = true;
-  renderPlaces();
-  fitMapToPlaces(state.places);
+  state.selectedForestry = null; state.activeId = null; $('#detail').hidden = true;
+  renderPlaces(); fitMap(state.places); setUrl(); setSheet('peek');
 }
 function showAllForestryPoints() {
   if (!state.selectedForestry) return;
-  const forestryPlaces = state.places.filter(place => place.forestry === state.selectedForestry);
-  state.activeId = null;
-  $('#detail').hidden = true;
-  renderPlaces();
-  fitMapToPlaces(forestryPlaces);
-  setMobileSheetOpen(true);
+  const places = state.places.filter(p => p.forestry === state.selectedForestry);
+  state.activeId = null; $('#detail').hidden = true; renderPlaces(); fitMap(places); setUrl(); setSheet('expanded');
 }
-function selectPlace(id, pan = false) {
-  const place = state.places.find(p => p.id === id);
-  if (!place) return;
-  state.previousForestry = state.selectedForestry;
+function routeGrid(links) {
+  const link = (href, label, symbol) => `<a class="route-icon" href="${href}" target="_blank" rel="noopener" aria-label="${label}" title="${label}">${icon[symbol]}</a>`;
+  return `<nav class="route-grid" aria-label="Маршруты"><div class="route-row" role="group" aria-label="Яндекс Карты"><span class="route-provider" aria-hidden="true">${icon.yandex}</span>${link(links.yandexCar,'На машине · Яндекс Карты','car')}${link(links.yandexTransit,'Общественный транспорт · Яндекс Карты','transit')}${link(links.yandexWalk,'Пешком · Яндекс Карты','walk')}</div><div class="route-row" role="group" aria-label="2ГИС"><span class="route-provider" aria-hidden="true">${icon.twoGis}</span>${link(links.twoGisCar,'На машине · 2ГИС','car2gis')}${link(links.twoGisTransit,'Общественный транспорт · 2ГИС','transit2gis')}${link(links.twoGisWalk,'Пешком · 2ГИС','walk')}</div></nav>`;
+}
+function selectPlace(id, pan = false, { writeHistory = true } = {}) {
+  const place = state.places.find(p => p.id === id); if (!place) return;
+  if (!state.activeId) state.previousForestry = state.selectedForestry;
   if (!state.selectedForestry) state.selectedForestry = place.forestry;
   state.activeId = id;
-  const links = routeLinks(place);
+  const route = routeLinks(place);
+  const formattedPlace = formatPlaceLabel(place);
+  const forestryLabel = `${place.forestry} лесничество`;
+  const detailTitle = formattedPlace.startsWith(forestryLabel) ? formattedPlace.slice(forestryLabel.length).replace(/^\s*·\s*/, '') : formattedPlace;
+  const schemeFolder = districtFolders.includes(place.forestry) ? `<a class="source-link detail-scheme-link" href="${escapeHtml(districtFolderUrl(place.forestry))}" target="_blank" rel="noopener">Схемы лесничества «${escapeHtml(place.forestry)}» ↗</a>` : '';
+  const distance = state.userLocation ? `<p class="distance">До точки по прямой: ${distanceKm(state.userLocation, place).toFixed(1)} км</p>` : '';
+  $('#detail').innerHTML = `
+    <div class="detail-summary">
+      <div class="eyebrow">${escapeHtml(place.forestry)} лесничество</div>
+      <h2>${escapeHtml(detailTitle)}</h2>
+      <div class="detail-summary-actions">
+        <button type="button" class="detail-action-icon icon-button share-place" aria-label="Поделиться местом" title="Поделиться">${icon.share}</button>
+        <button type="button" class="detail-expand icon-button" aria-label="Развернуть карточку места" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <button type="button" class="detail-close icon-button" aria-label="Закрыть карточку места">×</button>
+      </div>
+    </div>
+    <div class="detail-body">
+      ${place.nearestSettlement ? `<p>Ближайший населённый пункт по схеме: ${escapeHtml(place.nearestSettlement)}</p>` : ''}
+      <div class="coords-row"><p class="coords">${Number(place.lat).toFixed(6)}, ${Number(place.lon).toFixed(6)}</p><button class="detail-action-icon icon-button copy-coords" type="button" aria-label="Скопировать координаты" title="Скопировать координаты">${icon.copy}</button></div>
+      ${distance}<p>${escapeHtml(place.note || 'Сверьте точку с оригинальной схемой лесничества.')}</p>
+      ${routeGrid(route)}${schemeFolder}
+      <a class="source-link" href="https://leslenobl.ru/documents/ofitsialnoe-elektronnoe-opublikovanie/poryadok-oformleniya-dogovorov-kupli-prodazhi-novogodnikh-eley-v-2026-godu/" target="_blank" rel="noopener">Официальные правила заготовки ↗</a>
+      <button class="detail-help" type="button"><span class="help-icon" aria-hidden="true">i</span><span><strong>Справка и источники</strong><small>Схемы, правила и точность координат</small></span><span aria-hidden="true">↗</span></button>
+    </div>`;
   $('#detail').hidden = false;
-  $('#detail').innerHTML = `<button type="button" class="detail-close" aria-label="Закрыть карточку места">×</button><div class="eyebrow">${escapeHtml(safeText(place.forestry, 'Ленинградская область'))}</div><h2>${label(place)}</h2>${place.nearestSettlement ? `<p>Ближайший населённый пункт по схеме: ${escapeHtml(place.nearestSettlement)}</p>` : ''}<p class="coords">${place.lat.toFixed(6)}, ${place.lon.toFixed(6)}</p><p>${escapeHtml(safeText(place.note, ''))}</p><nav class="route-grid" aria-label="Варианты маршрута"><span class="route-provider" role="img" aria-label="Яндекс Карты">${routeIcons.yandex}</span><a class="route route-icon" aria-label="На машине · Яндекс Карты" title="На машине · Яндекс Карты" target="_blank" rel="noopener" href="${links.yandexCar}">${routeIcons.car}</a><a class="route route-icon" aria-label="Общественный транспорт · Яндекс Карты" title="Общественный транспорт · Яндекс Карты" target="_blank" rel="noopener" href="${links.yandexTransit}">${routeIcons.transit}</a><a class="route route-icon" aria-label="Пешком · Яндекс Карты" title="Пешком · Яндекс Карты" target="_blank" rel="noopener" href="${links.yandexWalk}">${routeIcons.walk}</a><span class="route-provider" role="img" aria-label="2ГИС">${routeIcons.twoGis}</span><a class="route route-icon" aria-label="На машине · 2ГИС" title="На машине · 2ГИС" target="_blank" rel="noopener" href="${links.twoGisCar}">${routeIcons.car}</a><a class="route route-icon" aria-label="Общественный транспорт · 2ГИС" title="Общественный транспорт · 2ГИС" target="_blank" rel="noopener" href="${links.twoGisTransit}">${routeIcons.transit}</a><a class="route route-icon" aria-label="Пешком · 2ГИС" title="Пешком · 2ГИС" target="_blank" rel="noopener" href="${links.twoGisWalk}">${routeIcons.walk}</a></nav>`;
-  $('#detail .detail-close').addEventListener('click', () => {
-    $('#detail').hidden = true;
-    state.activeId = null;
-    state.selectedForestry = state.previousForestry;
-    state.previousForestry = null;
-    renderPlaces();
-    const returnTarget = state.selectedForestry
-      ? [...document.querySelectorAll('#places [data-id]')].find(button => button.dataset.id === id)
-      : [...document.querySelectorAll('#places [data-forestry]')].find(button => button.dataset.forestry === place.forestry);
-    returnTarget?.focus();
-    fitMapToPlaces(state.selectedForestry ? state.places.filter(item => item.forestry === state.selectedForestry) : state.places);
+  $('#detail').classList.remove('detail-expanded');
+  $('#detail .detail-close').addEventListener('click', closePlace);
+  $('#detail .detail-expand').addEventListener('click', () => {
+    const expanded = $('#detail').classList.toggle('detail-expanded');
+    $('#detail .detail-expand').setAttribute('aria-expanded', String(expanded));
+    $('#detail .detail-expand').setAttribute('aria-label', expanded ? 'Свернуть карточку места' : 'Развернуть карточку места');
   });
-  if (state.map && pan) state.map.setCenter([place.lat, place.lon], 12, { duration: 250 });
+  $('#detail .detail-help').addEventListener('click', openHelp);
+  $('#detail .copy-coords').addEventListener('click', async () => { try { await navigator.clipboard.writeText(`${Number(place.lat).toFixed(6)}, ${Number(place.lon).toFixed(6)}`); announce('Координаты скопированы'); } catch { announce('Копирование недоступно в этом браузере'); } });
+  $('#detail .share-place').addEventListener('click', async () => { const url = writeLocationToUrl({ forestry: place.forestry, placeId: place.id }).href; try { if (navigator.share) await navigator.share({ title: formatPlaceLabel(place), url }); else { await navigator.clipboard.writeText(url); announce('Ссылка скопирована'); } } catch (error) { if (error.name !== 'AbortError') announce('Не удалось поделиться ссылкой'); } });
+  if (state.map && pan) state.map.setCenter([place.lat, place.lon], 13, { duration: 300 });
+  renderPlaces(); if (writeHistory) { const url=writeLocationToUrl({ forestry:state.selectedForestry, placeId:state.activeId }); history.pushState({ forestry:place.forestry, placeId:place.id }, '', `${url.pathname}${url.search}${url.hash}`); }
+}
+function closePlace() {
+  const closedId = state.activeId; const closedPlace = state.places.find(p => p.id === closedId);
+  state.activeId = null; $('#detail').hidden = true;
+  state.selectedForestry = state.previousForestry; state.previousForestry = null;
+  renderPlaces(); fitMap(state.selectedForestry ? state.places.filter(p => p.forestry === state.selectedForestry) : state.places); setUrl();
+  const returnTarget = state.selectedForestry
+    ? $('#places').querySelector(`[data-id="${CSS.escape(closedId)}"]`)
+    : $('#places').querySelector(`[data-forestry="${CSS.escape(closedPlace?.forestry || '')}"]`);
+  returnTarget?.focus();
+  setSheet('peek');
+}
+function restoreUrlState() {
+  const { forestry, placeId } = readLocationFromUrl();
+  state.selectedForestry = state.places.some(p => p.forestry === forestry) ? forestry : null;
   renderPlaces();
-  setMobileSheetOpen(true);
+  if (placeId && state.places.some(p => p.id === placeId)) selectPlace(placeId, false, { writeHistory: false });
+  else if (state.selectedForestry) fitMap(state.places.filter(p => p.forestry === state.selectedForestry));
 }
 async function loadData() {
-  const [placesRes, linksRes] = await Promise.all([fetch('data/locations.json'), fetch('data/official-links.json')]);
-  if (!placesRes.ok || !linksRes.ok) throw new Error('Не удалось загрузить справочные данные.');
-  state.places = await placesRes.json();
-  const links = await linksRes.json();
-  $('#official-links').innerHTML = links.map(link => `<a class="official-link" href="${escapeHtml(link.url)}" target="_blank" rel="noopener">${escapeHtml(link.title)} ↗</a>`).join('');
-  renderPlaces();
+  const [placesResponse, linksResponse] = await Promise.all([fetch('data/locations.json'), fetch('data/official-links.json')]);
+  if (!placesResponse.ok || !linksResponse.ok) throw new Error('Не удалось загрузить список мест. Проверьте подключение и обновите страницу.');
+  state.places = await placesResponse.json(); const links = await linksResponse.json();
+  $('#official-links').innerHTML = links.map(item => `<a class="official-link" href="${escapeHtml(item.url)}" target="_blank" rel="noopener">${escapeHtml(item.title)} ↗</a>`).join('');
+  $('#district-folders').innerHTML = districtFolders.map(name => `<a class="source-link" href="${escapeHtml(districtFolderUrl(name))}" target="_blank" rel="noopener">${escapeHtml(name)} ↗</a>`).join('');
+  renderPlaces(); restoreUrlState();
+  window.addEventListener('online', () => announce('Соединение восстановлено'));
+  window.addEventListener('offline', () => announce('Нет подключения к интернету. Карта может быть недоступна.'));
 }
-function showMapMessage(title, message) {
-  $('#map-message').hidden = true;
-  const element = $('#map-error');
-  element.hidden = false;
-  element.innerHTML = `<strong>${escapeHtml(title)}</strong><span>${escapeHtml(message)}</span>`;
+function showMapError(title, message, canRetry = false) {
+  $('#map-message').hidden = true; $('#map-error').hidden = false;
+  $('.map-area').classList.add('has-map-error');
+  $('#panel').inert = true; $('#panel').classList.add('map-unavailable');
+  $('#map-error').innerHTML = `<strong>${escapeHtml(title)}</strong><span>${escapeHtml(message)}</span>${canRetry ? '<button class="retry-button" id="retry-map" type="button">Повторить загрузку карты</button>' : ''}`;
+  $('#retry-map')?.addEventListener('click', () => { $('#map-error').hidden=true; $('.map-area').classList.remove('has-map-error'); $('#map-message').hidden=false; $('#panel').inert=false; $('#panel').classList.remove('map-unavailable'); initMap(); });
+}
+function showDemoMapState() {
+  $('.map-area').classList.add('demo-map');
+  $('.map-area').classList.remove('has-map-error');
+  $('#map-message').hidden = true; $('#map-error').hidden = true;
+  $('#panel').inert = false; $('#panel').classList.remove('map-unavailable');
 }
 function initMap() {
   const key = window.TREE_MAP_CONFIG?.yandexApiKey;
-  if (!key || key.includes('__YANDEX') || key.includes('YOUR_YANDEX')) { showMapMessage('Карта ждёт API-ключ', 'Добавьте ключ JavaScript API Яндекс.Карт в конфигурацию сайта.'); return; }
-  const script = document.createElement('script');
-  script.src = `https://api-maps.yandex.ru/2.1/?apikey=${encodeURIComponent(key)}&lang=ru_RU`;
-  const loadingTimeout = window.setTimeout(() => showMapMessage('Карта не загрузилась', 'Проверьте подключение к интернету, API-ключ и его ограничения по домену.'), 15000);
+  if (!key || key.includes('__YANDEX') || key.includes('YOUR_YANDEX')) {
+    if (state.demoMode) showDemoMapState();
+    else showMapError('Карта ждёт API-ключ', 'Добавьте ключ JavaScript API Яндекс.Карт в конфигурацию сайта. Список мест доступен без карты.');
+    return;
+  }
+  const script = document.createElement('script'); script.src = `https://api-maps.yandex.ru/2.1/?apikey=${encodeURIComponent(key)}&lang=ru_RU`;
+  const mapFailure = (title, message) => state.demoMode ? showDemoMapState() : showMapError(title, message, true);
+  const timer = setTimeout(() => mapFailure('Карта загружается дольше обычного', 'Проверьте интернет и ограничения API-ключа. Список мест доступен без карты.'), 18000);
+  script.onerror = () => { clearTimeout(timer); mapFailure('Не удалось загрузить карту', 'Проверьте подключение, API-ключ и разрешённые для него домены. Список мест остаётся доступен.'); };
   script.onload = () => window.ymaps.ready(() => {
-    window.clearTimeout(loadingTimeout);
-    $('#map-message').hidden = true;
-    $('#map-error').hidden = true;
-    state.map = new window.ymaps.Map('map', { center: [59.8, 31.0], zoom: 7, controls: ['zoomControl', 'typeSelector', 'fullscreenControl'] }, { suppressMapOpenBlock: false });
-    const cluster = new window.ymaps.Clusterer({ preset: 'islands#darkGreenClusterIcons', groupByCoordinates: false, clusterDisableClickZoom: false });
-    state.cluster = cluster;
+    clearTimeout(timer); $('#map-message').hidden = true; $('#map-error').hidden = true; $('.map-area').classList.remove('has-map-error','demo-map'); $('#panel').inert=false; $('#panel').classList.remove('map-unavailable');
+    state.map = new window.ymaps.Map('map', { center:[59.8,31], zoom:7, controls:['zoomControl','typeSelector','fullscreenControl'] }, { suppressMapOpenBlock:false });
+    state.cluster = new window.ymaps.Clusterer({ preset:'islands#darkGreenClusterIcons', groupByCoordinates:false, clusterDisableClickZoom:false });
     for (const place of state.places) {
-      const marker = new window.ymaps.Placemark([place.lat, place.lon], { balloonContentHeader: label(place), balloonContentBody: `${place.nearestSettlement || ''}<br>${place.lat.toFixed(6)}, ${place.lon.toFixed(6)}`, hintContent: label(place) }, { preset: 'islands#darkGreenCircleDotIcon', iconColor: '#ca8541' });
-      marker.events.add('click', () => selectPlace(place.id));
-      state.markers.set(place.id, marker);
-      cluster.add(marker);
+      const marker = new window.ymaps.Placemark([place.lat,place.lon], { balloonContentHeader:placeLabel(place), hintContent:placeLabel(place) }, { preset:'islands#circleDotIcon', iconColor:'#c48646', zIndex:1 });
+      marker.events.add('click', () => selectPlace(place.id)); state.markers.set(place.id,marker); state.cluster.add(marker);
     }
-    state.map.geoObjects.add(cluster);
-    fitMapToPlaces(state.places);
+    state.map.geoObjects.add(state.cluster);
+    const start = readLocationFromUrl();
+    if (start.placeId && state.places.some(p=>p.id===start.placeId)) { const place=state.places.find(p=>p.id===start.placeId); state.map.setCenter([place.lat,place.lon],12); }
+    else fitMap(state.selectedForestry ? state.places.filter(p=>p.forestry===state.selectedForestry) : state.places);
+    setTimeout(()=>state.map?.container.fitToViewport(),100);
   });
-  script.onerror = () => { window.clearTimeout(loadingTimeout); showMapMessage('Не удалось загрузить Яндекс.Карты', 'Проверьте API-ключ, ограничения по домену и настройки JavaScript API.'); };
-  document.head.append(script);
 }
+function locateUser() {
+  if (!navigator.geolocation) { announce('Геолокация не поддерживается. Выберите место в списке.'); return; }
+  $('#locate').disabled = true; $('#locate').setAttribute('aria-busy','true');
+  navigator.geolocation.getCurrentPosition(position => {
+    state.userLocation = { lat:position.coords.latitude, lon:position.coords.longitude };
+    if (state.map && window.ymaps) {
+      if (state.userMarker) state.map.geoObjects.remove(state.userMarker);
+      state.userMarker = new window.ymaps.Placemark([state.userLocation.lat,state.userLocation.lon], { iconCaption:'Вы здесь' }, { preset:'islands#blueCircleDotIcon', iconColor:'#2670c8' });
+      state.map.geoObjects.add(state.userMarker);
+    }
+    state.map?.setCenter([state.userLocation.lat,state.userLocation.lon],11,{duration:250});
+    const selected = state.places.find(p=>p.id===state.activeId); if (selected) selectPlace(selected.id,false,{writeHistory:false});
+    announce('Показано ваше местоположение'); $('#locate').disabled=false; $('#locate').removeAttribute('aria-busy');
+  }, error => {
+    const message = error.code === 1 ? 'Доступ к геолокации отклонён. Можно выбрать место вручную.' : error.code === 3 ? 'Не удалось определить местоположение. Попробуйте ещё раз.' : 'Местоположение недоступно. Проверьте разрешения браузера.';
+    announce(message); $('#locate').disabled=false; $('#locate').removeAttribute('aria-busy');
+  }, { enableHighAccuracy:false, timeout:10000, maximumAge:60000 });
+}
+
 $('#back-forestries').addEventListener('click', showAllForestries);
 $('#fit-forestry').addEventListener('click', showAllForestryPoints);
-$('#sheet-toggle').addEventListener('click', () => {
-  const open = $('#panel').classList.toggle('open');
-  setMobileSheetOpen(open);
+$('#fit-all').addEventListener('click', () => fitMap(state.selectedForestry ? state.places.filter(p=>p.forestry===state.selectedForestry) : state.places));
+$('#locate').addEventListener('click', locateUser);
+$('#sheet-toggle').addEventListener('click', () => setSheet($('#panel').dataset.sheet==='expanded' ? 'peek' : 'expanded'));
+$('#collapse-panel').addEventListener('click', () => {
+  if (matchMedia('(min-width: 701px)').matches) {
+    const workspace=$('.workspace'); workspace.classList.add('panel-collapsed');
+    $('#expand-panel').focus();
+  } else setSheet($('#panel').dataset.sheet === 'collapsed' ? 'peek' : 'collapsed');
 });
-$('#help-open').addEventListener('click', () => $('#help-dialog').showModal());
+$('#expand-panel').addEventListener('click', () => {
+  $('.workspace').classList.remove('panel-collapsed');
+  requestAnimationFrame(() => { state.map?.container.fitToViewport(); $('#collapse-panel').focus(); });
+});
+$('#mobile-list').addEventListener('click', () => setSheet($('#panel').dataset.sheet==='expanded' ? 'peek' : 'expanded'));
+function openHelp(event) {
+  state.helpReturnTarget = event.currentTarget;
+  const place = state.places.find(item => item.id === state.activeId);
+  const folder = place && districtFolders.includes(place.forestry) ? place.forestry : null;
+  $('#selected-scheme-section').hidden = !folder;
+  if (folder) {
+    $('#selected-scheme-description').textContent = `Исходные схемы для лесничества «${folder}». Сверьте номер квартала и выдела с документом.`;
+    $('#selected-scheme-link').href = districtFolderUrl(folder);
+    $('#selected-scheme-link').textContent = `Открыть папку «${folder}» ↗`;
+  }
+  $('#help-dialog').showModal();
+}
+$('#help-open').addEventListener('click', openHelp);
 $('#help-close').addEventListener('click', () => $('#help-dialog').close());
 $('#help-dialog').addEventListener('click', event => { if (event.target === $('#help-dialog')) $('#help-dialog').close(); });
-loadData().then(initMap).catch(error => showMapMessage('Не удалось загрузить данные', error.message));
+$('#help-dialog').addEventListener('close', () => (state.helpReturnTarget?.isConnected ? state.helpReturnTarget : $('#help-open')).focus());
+let pointerStart = null;
+$('#sheet-handle').addEventListener('pointerdown', event => { pointerStart={y:event.clientY,time:Date.now()}; event.currentTarget.setPointerCapture(event.pointerId); });
+$('#sheet-handle').addEventListener('pointerup', event => {
+  if (!pointerStart) return; const delta=event.clientY-pointerStart.y; const speed=Math.abs(delta)/(Date.now()-pointerStart.time+1); pointerStart=null;
+  if (Math.abs(delta)<10) return;
+  const current=$('#panel').dataset.sheet; const states=['collapsed','peek','expanded']; let index=states.indexOf(current);
+  if (Math.abs(delta)>28 || speed>.45) index=Math.max(0,Math.min(2,index+(delta<0?1:-1)));
+  else index=(index+1)%3;
+  setSheet(states[index]);
+});
+$('#panel').dataset.sheet='peek';
+window.addEventListener('resize', () => {
+  if (window.matchMedia('(min-width: 701px)').matches) $('#panel').dataset.sheet='peek';
+  else $('.workspace').classList.remove('panel-collapsed');
+  state.map?.container.fitToViewport();
+});
+window.addEventListener('popstate', () => { state.activeId=null; $('#detail').hidden=true; restoreUrlState(); });
+loadData().then(initMap).catch(error => showMapError('Не удалось загрузить данные',error.message));

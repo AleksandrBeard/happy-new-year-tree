@@ -2,45 +2,55 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#eef3ef">
-  <meta name="description" content="Карта мест заготовки новогодних елей в Ленинградской области. Координаты и сведения об участках из опубликованных схем лесничеств.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f7f4">
+  <meta name="description" content="Карта мест заготовки новогодних елей в Ленинградской области. Справочные координаты, лесничества и ссылки для построения маршрута.">
   <title>Еловый маршрут — карта мест заготовки елей</title>
   <link rel="preconnect" href="https://api-maps.yandex.ru">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20261206s">
   <script src="config.js"></script>
-  <script defer src="app.js"></script>
+  <script type="module" src="app.js?v=20261206s"></script>
 </head>
 <body>
-  <a class="skip-link" href="#panel-title">Перейти к списку мест</a>
+  <a class="skip-link" href="#places">Перейти к списку мест</a>
   <header class="topbar">
-    <svg class="header-forest" viewBox="0 0 1600 180" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="forest-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#789786" stop-opacity=".02"/><stop offset="1" stop-color="#789786" stop-opacity=".20"/></linearGradient></defs><g fill="url(#forest-fade)"><path d="M0 180 62 76l-22 9 38-61 38 61-22-9 62 104zm138 0 47-82-18 7 29-49 30 49-18-7 47 82zm170 0 64-118-23 8 41-74 41 74-23-8 64 118zm176 0 43-83-16 6 27-49 27 49-16-6 43 83zm136 0 69-128-26 9 44-81 45 81-26-9 69 128zm199 0 50-93-19 7 32-58 33 58-19-7 50 93zm160 0 72-133-27 10 46-85 47 85-27-10 72 133zm200 0 46-87-17 7 29-53 30 53-18-7 47 87zm145 0 70-130-26 9 44-79 45 79-26-9 70 130z"/><path d="M0 180h1600v-8q-45-18-90 0-43-22-88 0-51-17-100 0-50-20-99 0-46-18-96 0-52-21-101 0-47-20-94 0-46-18-92 0-50-20-98 0-44-21-90 0-49-18-94 0-49-20-96 0-47-20-94 0-46-18-92 0-48-20-96 0z"/></g><g fill="#6f8c7b" opacity=".13"><path d="m270 180 28-49-11 4 19-34 20 34-12-4 28 49zm350 0 31-57-12 4 21-38 21 38-12-4 31 57zm646 0 30-56-11 4 20-37 21 37-12-4 30 56zm210 0 27-50-10 4 18-33 18 33-10-4 27 50z"/></g></svg>
+    <svg class="header-forest" viewBox="0 0 1600 100" preserveAspectRatio="none" aria-hidden="true"><g fill="#dfe8e2"><path d="M0 100 43 45 30 49 62 8 95 49 81 45 125 100zm140 0 31-42-10 3 23-31 23 31-10-3 32 42zm220 0 48-59-16 5 37-45 37 45-16-5 48 59zm205 0 30-43-10 4 23-33 24 33-11-4 31 43zm215 0 48-57-15 4 35-42 35 42-15-4 48 57zm220 0 30-43-10 4 23-33 24 33-11-4 31 43zm205 0 48-57-15 4 35-42 35 42-15-4 48 57zm205 0 31-43-10 4 23-33 24 33-11-4 31 43z"/><path d="M115 100 141 66l-8 3 19-28 20 28-9-3 26 34zm265 0 29-36-9 3 21-29 22 29-10-3 30 36zm410 0 26-35-8 3 19-28 20 28-9-3 27 35zm405 0 29-36-9 3 21-29 22 29-10-3 30 36z" fill="#cbdacf"/></g></svg>
     <a class="brand" href="./" aria-label="Еловый маршрут — на главную"><span class="brand-mark" aria-hidden="true">✳</span><span><strong>Еловый маршрут</strong><small>Ленинградская область · сезон 2026</small></span></a>
-    <div class="header-info"><div class="header-prompt"><span class="eyebrow">Зимний атлас</span><strong>Найдите свою новогоднюю ель</strong></div></div>
-    <div class="header-legend" aria-label="Обозначения карты"><div class="header-legend-row"><span class="legend-cluster" aria-hidden="true"></span><span>Несколько мест</span></div><div class="header-legend-row"><span class="legend-pin" aria-hidden="true"></span><span>Одна вырубка</span></div><div class="header-summary"><span class="status-dot" aria-hidden="true"></span><span id="count-label">Загружаем места…</span></div></div>
+    <div class="header-prompt"><span class="eyebrow">Зимний атлас</span><strong>Найдите свою новогоднюю ель</strong></div>
+    <div class="header-legend" role="group" aria-label="Обозначения карты">
+      <div class="legend-row"><span class="legend-cluster" aria-hidden="true"></span><span>Несколько вырубок</span></div>
+      <div class="legend-row"><span class="legend-pin" aria-hidden="true"></span><span>Одна вырубка</span></div>
+      <div class="legend-row legend-summary"><span class="status-dot" aria-hidden="true"></span><span id="count-label">Загружаем места…</span></div>
+    </div>
   </header>
-  <main class="layout">
-    <aside class="panel" id="panel">
-      <div class="panel-head"><div><div class="eyebrow" id="panel-eyebrow">Выбор на карте</div><h1 id="panel-title">Лесничества</h1><p id="panel-subtitle">Выберите лесничество, чтобы увидеть его участки.</p></div><button id="sheet-toggle" class="sheet-toggle" type="button" aria-expanded="false"><span class="sheet-grip" aria-hidden="true"></span><span id="sheet-toggle-label">Развернуть список</span></button></div>
-      <div id="forestry-actions" class="forestry-actions" hidden><button id="back-forestries" class="back-forestries" type="button" hidden>← Все лесничества</button><button id="fit-forestry" class="all-points-button" type="button" hidden><span aria-hidden="true">⌖</span><span id="fit-forestry-label">Все точки</span></button></div>
-      <div id="map-error" class="map-error" role="status" hidden></div>
-      <div id="detail" class="detail" hidden></div>
-      <div class="results-heading"><span id="list-heading">Лесничества</span><span id="result-count"></span></div>
-      <div class="places" id="places" aria-live="polite"></div>
-      <button id="help-open" class="help-button" type="button"><span class="help-icon" aria-hidden="true">i</span><span><strong>Справка и источники</strong><small>Правила, контакты, точность координат</small></span><span class="help-arrow" aria-hidden="true">↗</span></button>
-    </aside>
+  <main class="workspace">
     <section class="map-area" aria-label="Карта мест заготовки елей">
       <div id="map" role="application" aria-label="Интерактивная карта Яндекса"></div>
-      <div id="map-message" class="map-message" role="status" aria-live="polite"><span class="map-loader" aria-hidden="true"><span></span></span><span class="loader-label">Загружаем карту…</span></div>
+      <div id="map-message" class="map-message" role="status" aria-live="polite"><span class="map-loader" aria-hidden="true"></span><span>Загружаем карту…</span></div>
+      <button id="expand-panel" class="map-tool expand-panel" type="button" aria-label="Открыть боковую панель" title="Открыть боковую панель"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+      <div class="map-tools" aria-label="Действия с картой">
+        <button id="locate" class="map-tool" type="button" aria-label="Показать моё местоположение" title="Моё местоположение"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></button>
+        <button id="fit-all" class="map-tool" type="button" aria-label="Показать все точки" title="Показать все точки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M4 4l6 6m10-6-6 6m6 10-6-6M4 20l6-6"/></svg></button>
+      </div>
+      <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
     </section>
+    <div id="map-error" class="map-error" role="alert" hidden></div>
+    <aside class="panel" id="panel" aria-label="Список лесничеств и участков" data-sheet="peek">
+      <div class="sheet-handle" id="sheet-handle"><button id="sheet-toggle" type="button" aria-label="Развернуть список" aria-expanded="false"><span></span></button></div>
+      <div class="panel-content">
+        <div class="panel-head"><div><div class="eyebrow" id="panel-eyebrow">Выбор на карте</div><h1 id="panel-title">Лесничества</h1><p id="panel-subtitle">Выберите лесничество, чтобы увидеть его участки.</p></div><button id="collapse-panel" class="icon-button collapse-panel" type="button" aria-label="Свернуть список">↓</button></div>
+        <div id="forestry-actions" class="forestry-actions" hidden><button id="back-forestries" class="secondary-button" type="button">← Все лесничества</button><button id="fit-forestry" class="secondary-button" type="button">⌖ <span id="fit-forestry-label"></span></button></div>
+        <div class="list-header"><strong id="list-heading">Лесничества</strong><span id="result-count"></span></div>
+        <div class="places" id="places" tabindex="-1" aria-live="polite"></div>
+        <button id="help-open" class="help-button" type="button"><span class="help-icon" aria-hidden="true">i</span><span><strong>Справка и источники</strong><small>Правила, контакты, точность координат</small></span><span aria-hidden="true">↗</span></button>
+      </div>
+    </aside>
+    <article id="detail" class="detail" aria-label="Выбранное место" hidden></article>
+    <button id="mobile-list" class="mobile-list" type="button" aria-label="Открыть список лесничеств">Список мест</button>
   </main>
   <dialog id="help-dialog" class="help-dialog" aria-labelledby="help-title">
-    <div class="help-dialog-head"><div><div class="eyebrow">Перед поездкой</div><h2 id="help-title">Справка и источники</h2></div><button id="help-close" class="detail-close" type="button" aria-label="Закрыть справку">×</button></div>
-    <div class="help-body">
-      <section><h3>Правила сезона</h3><div id="official-links"></div><p class="fineprint">Проверьте актуальные условия и порядок оформления договора на официальных сайтах. Уточняйте доступность участка у лесничества и заготавливайте ель только при наличии договора.</p></section>
-      <section><h3>Контакты лесничеств</h3><p>Телефоны на карте не публикуются. Актуальные адреса, телефоны и режим работы смотрите в официальном справочнике Комитета по природным ресурсам.</p><a class="source-link" href="https://kpr.lenobl.ru/ru/deiatelnost/lesopolzovanie/vnimaniyu-grazhdan/zagotovka-drevesiny-dlya-sobstvennyh-nuzhd/adresa-i-telefony-lesnichestv-filialov-lokgu-lenoblles-naimenovanie-le/" target="_blank" rel="noopener">Официальный справочник адресов и контактов ↗</a></section>
-      <section><h3>О точках на карте</h3><p>Координаты и названия участков извлечены из схем лесничеств и могут требовать сверки с оригиналом. Карта показывает точку, а не границу лесного участка. Маршрутные ссылки ведут во внешние сервисы и не подтверждают разрешение на заготовку или проезд.</p></section>
-    </div>
+    <div class="dialog-head"><div><div class="eyebrow">Перед поездкой</div><h2 id="help-title">Справка и источники</h2></div><button id="help-close" class="icon-button" type="button" aria-label="Закрыть справку">×</button></div>
+    <div class="help-body"><section><h3>Правила сезона</h3><div id="official-links"></div><p class="fineprint">Проверьте актуальные условия и порядок оформления договора на официальных сайтах. Уточняйте доступность участка у лесничества и заготавливайте ель только при наличии договора.</p></section><section id="selected-scheme-section" hidden><h3>Схема для выбранной точки</h3><p id="selected-scheme-description"></p><a id="selected-scheme-link" class="source-link" target="_blank" rel="noopener"></a></section><section><h3>Схемы по районам</h3><p>Откройте папку нужного района, чтобы посмотреть исходные схемы.</p><div id="district-folders"></div></section><section><h3>Контакты лесничеств</h3><p>Телефоны на карте не публикуются. Актуальные адреса, телефоны и режим работы смотрите в официальном справочнике Комитета по природным ресурсам.</p><a class="source-link" href="https://kpr.lenobl.ru/ru/deiatelnost/lesopolzovanie/vnimaniyu-grazhdan/zagotovka-drevesiny-dlya-sobstvennyh-nuzhd/adresa-i-telefony-lesnichestv-filialov-lokgu-lenoblles-naimenovanie-le/" target="_blank" rel="noopener">Официальный справочник адресов и контактов ↗</a></section><section><h3>О точках на карте</h3><p>Координаты извлечены из опубликованных схем и могут требовать сверки с оригиналом. Метка не показывает границы участка и не подтверждает разрешение на заготовку или проезд. Маршрутные сервисы могут вести только к ближайшей доступной дороге.</p></section></div>
   </dialog>
 </body>
 </html>
