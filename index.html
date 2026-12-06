@@ -14,14 +14,15 @@
 <body>
   <header class="topbar">
     <a class="brand" href="#" aria-label="Еловый маршрут — на главную"><span class="brand-mark" aria-hidden="true">✳</span><span><strong>Еловый маршрут</strong><small>Ленинградская область · сезон 2026</small></span></a>
+    <div class="header-prompt"><span class="eyebrow">Зимний атлас</span><strong>Найдите свою новогоднюю ель</strong></div>
+    <label class="searchbox header-search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Лесничество, посёлок, квартал…" autocomplete="off" aria-label="Поиск по местам"></label>
     <div class="topbar-note"><span class="status-dot"></span><span id="count-label">Загружаем места…</span></div>
   </header>
   <main class="layout">
     <aside class="panel" id="panel">
-      <div class="intro"><div class="eyebrow">Зимний атлас</div><h1>Найдите свою<br><em>новогоднюю ель</em></h1><p>Выберите участок и откройте маршрут. Координаты взяты из схем лесничеств.</p></div>
-      <label class="searchbox"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Лесничество, посёлок, квартал…" autocomplete="off"></label>
-      <label class="filter-label" for="forestry-filter">Лесничество</label><select id="forestry-filter"><option value="">Все лесничества</option></select>
-      <div class="results-heading"><span>Места на карте</span><span id="result-count"></span></div>
+      <div class="panel-head"><div><div class="eyebrow" id="panel-eyebrow">Выбор на карте</div><h1 id="panel-title">Лесничества</h1><p id="panel-subtitle">Выберите лесничество, чтобы увидеть его участки.</p></div><button id="sheet-toggle" class="sheet-toggle" type="button" aria-expanded="false"><span class="sheet-grip" aria-hidden="true"></span><span id="sheet-toggle-label">Развернуть список</span></button></div>
+      <button id="back-forestries" class="back-forestries" type="button" hidden>← Все лесничества</button>
+      <div class="results-heading"><span id="list-heading">Лесничества</span><span id="result-count"></span></div>
       <div class="places" id="places" aria-live="polite"></div>
       <section class="official"><div class="eyebrow">Перед поездкой</div><h2>Правила сезона</h2><div id="official-links"></div><p class="fineprint">Проверьте актуальные условия и порядок оформления договора на официальных сайтах.</p></section>
       <footer>Справочный проект. Уточняйте доступность участка и условия заготовки у лесничества.</footer>
