@@ -7,9 +7,9 @@
   <meta name="description" content="Карта мест заготовки новогодних елей в Ленинградской области. Справочные координаты, лесничества и ссылки для построения маршрута.">
   <title>Еловый маршрут — карта мест заготовки елей</title>
   <link rel="preconnect" href="https://api-maps.yandex.ru">
-  <link rel="stylesheet" href="styles.css?v=20261206s">
+  <link rel="stylesheet" href="styles.css?v=20261206mobile19">
   <script src="config.js"></script>
-  <script type="module" src="app.js?v=20261206s"></script>
+  <script type="module" src="app.js?v=20261206mobile10"></script>
 </head>
 <body>
   <a class="skip-link" href="#places">Перейти к списку мест</a>
@@ -35,18 +35,15 @@
       <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
     </section>
     <div id="map-error" class="map-error" role="alert" hidden></div>
-    <aside class="panel" id="panel" aria-label="Список лесничеств и участков" data-sheet="peek">
-      <div class="sheet-handle" id="sheet-handle"><button id="sheet-toggle" type="button" aria-label="Развернуть список" aria-expanded="false"><span></span></button></div>
+    <aside class="panel" id="panel" aria-label="Список лесничеств и участков" data-sheet="expanded">
+      <div class="sheet-handle" id="sheet-handle"><button id="sheet-toggle" type="button" aria-label="Свернуть список" aria-expanded="true"><span></span></button></div>
       <div class="panel-content">
-        <div class="panel-head"><div><div class="eyebrow" id="panel-eyebrow">Выбор на карте</div><h1 id="panel-title">Лесничества</h1><p id="panel-subtitle">Выберите лесничество, чтобы увидеть его участки.</p></div><button id="collapse-panel" class="icon-button collapse-panel" type="button" aria-label="Свернуть список">↓</button></div>
-        <div id="forestry-actions" class="forestry-actions" hidden><button id="back-forestries" class="secondary-button" type="button">← Все лесничества</button><button id="fit-forestry" class="secondary-button" type="button">⌖ <span id="fit-forestry-label"></span></button></div>
-        <div class="list-header"><strong id="list-heading">Лесничества</strong><span id="result-count"></span></div>
+        <div class="panel-head"><div class="panel-title-group"><div class="eyebrow" id="panel-eyebrow">Выбор на карте</div><h1 id="panel-title">Лесничества</h1><p id="panel-subtitle">Выберите лесничество, чтобы увидеть его участки.</p></div><div class="panel-head-actions" role="group" aria-label="Действия со списком"><button id="back-forestries" class="icon-button panel-action" type="button" aria-label="Все лесничества" title="Все лесничества" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7"/></svg></button><button id="help-open-mobile" class="icon-button panel-action help-icon-button" type="button" aria-label="Справка и источники" title="Справка и источники"><span aria-hidden="true">i</span></button><button id="collapse-panel" class="icon-button collapse-panel" type="button" aria-label="Свернуть список"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div></div>
+        <div class="list-header"><span class="list-heading-group"><strong id="list-heading">Лесничества</strong><span id="result-count"></span></span></div>
         <div class="places" id="places" tabindex="-1" aria-live="polite"></div>
-        <button id="help-open" class="help-button" type="button"><span class="help-icon" aria-hidden="true">i</span><span><strong>Справка и источники</strong><small>Правила, контакты, точность координат</small></span><span aria-hidden="true">↗</span></button>
       </div>
     </aside>
     <article id="detail" class="detail" aria-label="Выбранное место" hidden></article>
-    <button id="mobile-list" class="mobile-list" type="button" aria-label="Открыть список лесничеств">Список мест</button>
   </main>
   <dialog id="help-dialog" class="help-dialog" aria-labelledby="help-title">
     <div class="dialog-head"><div><div class="eyebrow">Перед поездкой</div><h2 id="help-title">Справка и источники</h2></div><button id="help-close" class="icon-button" type="button" aria-label="Закрыть справку">×</button></div>

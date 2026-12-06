@@ -34,10 +34,8 @@ function setSheet(next) {
   const expanded = next === 'expanded';
   $('#sheet-toggle').setAttribute('aria-expanded', String(expanded));
   $('#sheet-toggle').setAttribute('aria-label', expanded ? 'Свернуть список' : 'Развернуть список');
-  $('#collapse-panel').textContent = next === 'collapsed' ? '↑' : '↓';
+  $('#collapse-panel').classList.toggle('is-collapsed', next === 'collapsed');
   $('#collapse-panel').setAttribute('aria-label', next === 'collapsed' ? 'Развернуть список' : 'Свернуть список');
-  $('#mobile-list').textContent = expanded ? 'Свернуть список' : 'Список мест';
-  $('#mobile-list').setAttribute('aria-label', expanded ? 'Свернуть список мест' : 'Открыть список мест');
   requestAnimationFrame(() => state.map?.container.fitToViewport());
 }
 function fitMap(places) {
@@ -54,21 +52,22 @@ function renderPlaces() {
   const matches = currentVisiblePlaces();
   const panel = $('#panel');
   panel.classList.toggle('has-selection', Boolean(state.activeId));
+  panel.classList.toggle('forestry-selected', Boolean(state.selectedForestry));
+  $('#back-forestries').hidden = !state.selectedForestry;
   const groups = new Map();
   matches.forEach(p => groups.set(p.forestry, [...(groups.get(p.forestry) || []), p]));
   if (state.selectedForestry) {
     $('#panel-eyebrow').textContent = 'Выбранное лесничество';
     $('#panel-title').textContent = `${state.selectedForestry} лесничество`;
     $('#panel-subtitle').textContent = 'Выберите точку, чтобы посмотреть сведения и маршрут.';
-    $('#forestry-actions').hidden = false; $('#list-heading').textContent = 'Участки';
+    $('#list-heading').textContent = 'Участки';
     $('#result-count').textContent = matches.length;
-    $('#fit-forestry-label').textContent = state.selectedForestry;
     $('#places').innerHTML = matches.length ? matches.map(place => `<div class="place-card ${state.activeId === place.id ? 'active' : ''}"><button type="button" class="place" data-id="${escapeHtml(place.id)}" aria-current="${state.activeId === place.id ? 'true' : 'false'}"><span class="place-top"><span class="place-name">${placeLabel(place)}</span><span class="place-count" aria-hidden="true">↗</span></span>${place.district ? `<span class="place-meta">${escapeHtml(place.district)}</span>` : ''}${place.nearestSettlement ? `<span class="place-settlement">Рядом: ${escapeHtml(place.nearestSettlement)}</span>` : ''}</button>${districtFolders.includes(place.forestry) ? `<a class="place-folder-link" href="${escapeHtml(districtFolderUrl(place.forestry))}" target="_blank" rel="noopener">Схемы лесничества ↗</a>` : ''}</div>`).join('') : '<div class="empty">В этом лесничестве пока нет точек.</div>';
   } else {
     const foresties = [...groups.entries()].sort(([a], [b]) => a.localeCompare(b, 'ru'));
     $('#panel-eyebrow').textContent = 'Выбор на карте'; $('#panel-title').textContent = 'Лесничества';
     $('#panel-subtitle').textContent = 'Выберите лесничество, чтобы увидеть его точки.';
-    $('#forestry-actions').hidden = true; $('#list-heading').textContent = 'Лесничества';
+    $('#list-heading').textContent = 'Лесничества';
     $('#result-count').textContent = foresties.length;
     $('#places').innerHTML = foresties.length ? foresties.map(([forestry, places]) => `<button type="button" class="place forestry-place" data-forestry="${escapeHtml(forestry)}"><span class="place-top"><span class="place-name">${escapeHtml(forestry)} лесничество</span><span class="place-count">${places.length} ${places.length === 1 ? 'точка' : places.length < 5 ? 'точки' : 'точек'}</span></span><span class="place-meta">Показать точки на карте</span></button>`).join('') : '<div class="empty">По запросу ничего не найдено. Попробуйте другое название или координату.</div>';
   }
@@ -88,12 +87,7 @@ function selectForestry(name) {
 }
 function showAllForestries() {
   state.selectedForestry = null; state.activeId = null; $('#detail').hidden = true;
-  renderPlaces(); fitMap(state.places); setUrl(); setSheet('peek');
-}
-function showAllForestryPoints() {
-  if (!state.selectedForestry) return;
-  const places = state.places.filter(p => p.forestry === state.selectedForestry);
-  state.activeId = null; $('#detail').hidden = true; renderPlaces(); fitMap(places); setUrl(); setSheet('expanded');
+  renderPlaces(); fitMap(state.places); setUrl(); setSheet('expanded');
 }
 function routeGrid(links) {
   const link = (href, label, symbol) => `<a class="route-icon" href="${href}" target="_blank" rel="noopener" aria-label="${label}" title="${label}">${icon[symbol]}</a>`;
@@ -108,28 +102,35 @@ function selectPlace(id, pan = false, { writeHistory = true } = {}) {
   const formattedPlace = formatPlaceLabel(place);
   const forestryLabel = `${place.forestry} лесничество`;
   const detailTitle = formattedPlace.startsWith(forestryLabel) ? formattedPlace.slice(forestryLabel.length).replace(/^\s*·\s*/, '') : formattedPlace;
+  const readableDetailTitle = place.quarter || place.compartments || place.nearestSettlement
+    ? detailTitle
+    : 'Место заготовки ели';
+  const detailNote = 'Место вырубки можно проверить в официальном хранилище схем выбранного района по ссылке ниже.';
   const schemeFolder = districtFolders.includes(place.forestry) ? `<a class="source-link detail-scheme-link" href="${escapeHtml(districtFolderUrl(place.forestry))}" target="_blank" rel="noopener">Схемы лесничества «${escapeHtml(place.forestry)}» ↗</a>` : '';
   const distance = state.userLocation ? `<p class="distance">До точки по прямой: ${distanceKm(state.userLocation, place).toFixed(1)} км</p>` : '';
   $('#detail').innerHTML = `
     <div class="detail-summary">
       <div class="eyebrow">${escapeHtml(place.forestry)} лесничество</div>
-      <h2>${escapeHtml(detailTitle)}</h2>
+      <div class="detail-title-row"><h2>${escapeHtml(readableDetailTitle)}</h2></div>
       <div class="detail-summary-actions">
+        <button type="button" class="detail-back" aria-label="Назад к списку" title="Назад к списку"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7"/></svg></button>
+        <button type="button" class="detail-close icon-button" aria-label="Закрыть карточку места" title="Закрыть карточку места"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
         <button type="button" class="detail-action-icon icon-button share-place" aria-label="Поделиться местом" title="Поделиться">${icon.share}</button>
+        <button class="detail-help icon-button" type="button" aria-label="Справка и источники" title="Справка и источники"><span class="help-icon" aria-hidden="true">i</span><span><strong>Справка и источники</strong><small>Схемы, правила и точность координат</small></span><span aria-hidden="true">↗</span></button>
         <button type="button" class="detail-expand icon-button" aria-label="Развернуть карточку места" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-        <button type="button" class="detail-close icon-button" aria-label="Закрыть карточку места">×</button>
       </div>
     </div>
     <div class="detail-body">
-      ${place.nearestSettlement ? `<p>Ближайший населённый пункт по схеме: ${escapeHtml(place.nearestSettlement)}</p>` : ''}
+      ${place.nearestSettlement ? `<p class="nearest-settlement"><span>Ближайший населённый пункт по схеме:</span> <span class="settlement-name">${escapeHtml(place.nearestSettlement)}</span></p>` : ''}
       <div class="coords-row"><p class="coords">${Number(place.lat).toFixed(6)}, ${Number(place.lon).toFixed(6)}</p><button class="detail-action-icon icon-button copy-coords" type="button" aria-label="Скопировать координаты" title="Скопировать координаты">${icon.copy}</button></div>
-      ${distance}<p>${escapeHtml(place.note || 'Сверьте точку с оригинальной схемой лесничества.')}</p>
-      ${routeGrid(route)}${schemeFolder}
+      ${distance}${routeGrid(route)}
+      <p>${escapeHtml(detailNote)}</p>
+      ${schemeFolder}
       <a class="source-link" href="https://leslenobl.ru/documents/ofitsialnoe-elektronnoe-opublikovanie/poryadok-oformleniya-dogovorov-kupli-prodazhi-novogodnikh-eley-v-2026-godu/" target="_blank" rel="noopener">Официальные правила заготовки ↗</a>
-      <button class="detail-help" type="button"><span class="help-icon" aria-hidden="true">i</span><span><strong>Справка и источники</strong><small>Схемы, правила и точность координат</small></span><span aria-hidden="true">↗</span></button>
     </div>`;
   $('#detail').hidden = false;
   $('#detail').classList.remove('detail-expanded');
+  $('#detail .detail-back').addEventListener('click', closePlace);
   $('#detail .detail-close').addEventListener('click', closePlace);
   $('#detail .detail-expand').addEventListener('click', () => {
     const expanded = $('#detail').classList.toggle('detail-expanded');
@@ -138,7 +139,20 @@ function selectPlace(id, pan = false, { writeHistory = true } = {}) {
   });
   $('#detail .detail-help').addEventListener('click', openHelp);
   $('#detail .copy-coords').addEventListener('click', async () => { try { await navigator.clipboard.writeText(`${Number(place.lat).toFixed(6)}, ${Number(place.lon).toFixed(6)}`); announce('Координаты скопированы'); } catch { announce('Копирование недоступно в этом браузере'); } });
-  $('#detail .share-place').addEventListener('click', async () => { const url = writeLocationToUrl({ forestry: place.forestry, placeId: place.id }).href; try { if (navigator.share) await navigator.share({ title: formatPlaceLabel(place), url }); else { await navigator.clipboard.writeText(url); announce('Ссылка скопирована'); } } catch (error) { if (error.name !== 'AbortError') announce('Не удалось поделиться ссылкой'); } });
+  $('#detail .share-place').addEventListener('click', async () => {
+    const url = writeLocationToUrl({ forestry: place.forestry, placeId: place.id }).href;
+    const coordinates = `${Number(place.lat).toFixed(6)}, ${Number(place.lon).toFixed(6)}`;
+    const shareText = [
+      formatPlaceLabel(place),
+      `Координаты: ${coordinates}`,
+      place.nearestSettlement ? `Ближайший населённый пункт по схеме: ${place.nearestSettlement}` : null,
+      districtFolders.includes(place.forestry) ? `Место вырубки и схему для района «${place.forestry}» смотрите в официальном хранилище: ${districtFolderUrl(place.forestry)}` : null
+    ].filter(Boolean).join('\n');
+    try {
+      if (navigator.share) await navigator.share({ title: `Еловый маршрут — ${formatPlaceLabel(place)}`, text: shareText, url });
+      else { await navigator.clipboard.writeText(`${shareText}\n\n${url}`); announce('Описание и ссылка скопированы'); }
+    } catch (error) { if (error.name !== 'AbortError') announce('Не удалось поделиться местом'); }
+  });
   if (state.map && pan) state.map.setCenter([place.lat, place.lon], 13, { duration: 300 });
   renderPlaces(); if (writeHistory) { const url=writeLocationToUrl({ forestry:state.selectedForestry, placeId:state.activeId }); history.pushState({ forestry:place.forestry, placeId:place.id }, '', `${url.pathname}${url.search}${url.hash}`); }
 }
@@ -151,7 +165,7 @@ function closePlace() {
     ? $('#places').querySelector(`[data-id="${CSS.escape(closedId)}"]`)
     : $('#places').querySelector(`[data-forestry="${CSS.escape(closedPlace?.forestry || '')}"]`);
   returnTarget?.focus();
-  setSheet('peek');
+  setSheet('expanded');
 }
 function restoreUrlState() {
   const { forestry, placeId } = readLocationFromUrl();
@@ -161,7 +175,7 @@ function restoreUrlState() {
   else if (state.selectedForestry) fitMap(state.places.filter(p => p.forestry === state.selectedForestry));
 }
 async function loadData() {
-  const [placesResponse, linksResponse] = await Promise.all([fetch('data/locations.json'), fetch('data/official-links.json')]);
+  const [placesResponse, linksResponse] = await Promise.all([fetch('data/locations.json?v=20261206note4'), fetch('data/official-links.json')]);
   if (!placesResponse.ok || !linksResponse.ok) throw new Error('Не удалось загрузить список мест. Проверьте подключение и обновите страницу.');
   state.places = await placesResponse.json(); const links = await linksResponse.json();
   $('#official-links').innerHTML = links.map(item => `<a class="official-link" href="${escapeHtml(item.url)}" target="_blank" rel="noopener">${escapeHtml(item.title)} ↗</a>`).join('');
@@ -192,8 +206,9 @@ function initMap() {
   }
   const script = document.createElement('script'); script.src = `https://api-maps.yandex.ru/2.1/?apikey=${encodeURIComponent(key)}&lang=ru_RU`;
   const mapFailure = (title, message) => state.demoMode ? showDemoMapState() : showMapError(title, message, true);
-  const timer = setTimeout(() => mapFailure('Карта загружается дольше обычного', 'Проверьте интернет и ограничения API-ключа. Список мест доступен без карты.'), 18000);
-  script.onerror = () => { clearTimeout(timer); mapFailure('Не удалось загрузить карту', 'Проверьте подключение, API-ключ и разрешённые для него домены. Список мест остаётся доступен.'); };
+  const regionHint = 'Если включён VPN или прокси с другим регионом, попробуйте отключить его или добавить сайт в исключения.';
+  const timer = setTimeout(() => mapFailure('Карта загружается дольше обычного', `Проверьте интернет и ограничения API-ключа. ${regionHint} Список мест доступен без карты.`), 18000);
+  script.onerror = () => { clearTimeout(timer); mapFailure('Не удалось загрузить карту', `Проверьте подключение, API-ключ и разрешённые для него домены. ${regionHint} Список мест остаётся доступен.`); };
   script.onload = () => window.ymaps.ready(() => {
     clearTimeout(timer); $('#map-message').hidden = true; $('#map-error').hidden = true; $('.map-area').classList.remove('has-map-error','demo-map'); $('#panel').inert=false; $('#panel').classList.remove('map-unavailable');
     state.map = new window.ymaps.Map('map', { center:[59.8,31], zoom:7, controls:['zoomControl','typeSelector','fullscreenControl'] }, { suppressMapOpenBlock:false });
@@ -229,7 +244,6 @@ function locateUser() {
 }
 
 $('#back-forestries').addEventListener('click', showAllForestries);
-$('#fit-forestry').addEventListener('click', showAllForestryPoints);
 $('#fit-all').addEventListener('click', () => fitMap(state.selectedForestry ? state.places.filter(p=>p.forestry===state.selectedForestry) : state.places));
 $('#locate').addEventListener('click', locateUser);
 $('#sheet-toggle').addEventListener('click', () => setSheet($('#panel').dataset.sheet==='expanded' ? 'peek' : 'expanded'));
@@ -237,13 +251,12 @@ $('#collapse-panel').addEventListener('click', () => {
   if (matchMedia('(min-width: 701px)').matches) {
     const workspace=$('.workspace'); workspace.classList.add('panel-collapsed');
     $('#expand-panel').focus();
-  } else setSheet($('#panel').dataset.sheet === 'collapsed' ? 'peek' : 'collapsed');
+  } else setSheet($('#panel').dataset.sheet === 'collapsed' ? 'expanded' : 'collapsed');
 });
 $('#expand-panel').addEventListener('click', () => {
   $('.workspace').classList.remove('panel-collapsed');
   requestAnimationFrame(() => { state.map?.container.fitToViewport(); $('#collapse-panel').focus(); });
 });
-$('#mobile-list').addEventListener('click', () => setSheet($('#panel').dataset.sheet==='expanded' ? 'peek' : 'expanded'));
 function openHelp(event) {
   state.helpReturnTarget = event.currentTarget;
   const place = state.places.find(item => item.id === state.activeId);
@@ -256,10 +269,10 @@ function openHelp(event) {
   }
   $('#help-dialog').showModal();
 }
-$('#help-open').addEventListener('click', openHelp);
+$('#help-open-mobile').addEventListener('click', openHelp);
 $('#help-close').addEventListener('click', () => $('#help-dialog').close());
 $('#help-dialog').addEventListener('click', event => { if (event.target === $('#help-dialog')) $('#help-dialog').close(); });
-$('#help-dialog').addEventListener('close', () => (state.helpReturnTarget?.isConnected ? state.helpReturnTarget : $('#help-open')).focus());
+$('#help-dialog').addEventListener('close', () => (state.helpReturnTarget?.isConnected ? state.helpReturnTarget : $('#help-open-mobile')).focus());
 let pointerStart = null;
 $('#sheet-handle').addEventListener('pointerdown', event => { pointerStart={y:event.clientY,time:Date.now()}; event.currentTarget.setPointerCapture(event.pointerId); });
 $('#sheet-handle').addEventListener('pointerup', event => {
@@ -270,7 +283,7 @@ $('#sheet-handle').addEventListener('pointerup', event => {
   else index=(index+1)%3;
   setSheet(states[index]);
 });
-$('#panel').dataset.sheet='peek';
+if (matchMedia('(max-width: 700px)').matches) setSheet('expanded');
 window.addEventListener('resize', () => {
   if (window.matchMedia('(min-width: 701px)').matches) $('#panel').dataset.sheet='peek';
   else $('.workspace').classList.remove('panel-collapsed');
