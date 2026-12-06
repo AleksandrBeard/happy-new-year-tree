@@ -79,6 +79,19 @@
   .map-message{top:42%;width:min(320px,calc(100% - 22px));padding:17px}
 }
 
+/* Mobile touch, keyboard, and motion refinements. */
+.skip-link{position:fixed;left:12px;top:8px;z-index:20;padding:10px 14px;border-radius:8px;background:var(--pine);color:#fff;transform:translateY(-160%)}
+.places[hidden],.results-heading[hidden]{display:none!important}
+.skip-link:focus{transform:translateY(0)}
+:where(a,button,[tabindex]):focus-visible{outline:3px solid #2868c8;outline-offset:3px}
+button,a{-webkit-tap-highlight-color:#173b3220;touch-action:manipulation}
+.panel,.places,.help-body{overscroll-behavior:contain}
+.detail-close{width:40px;height:40px}
+.route-provider,.route.route-icon{width:44px;height:44px;min-height:44px}
+.route-grid{grid-template-columns:44px repeat(3,minmax(44px,1fr));grid-template-rows:repeat(2,44px)}
+.map-loader{animation-duration:1.2s}
+@media(prefers-reduced-motion:reduce){.map-loader{animation:none}.place{transition:none}}
+
 /* Centered title and a compact, stacked map legend in the right header column. */
 .topbar{height:88px;min-height:88px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:20px;padding:10px 24px;align-items:center}
 .topbar{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(180deg,#fbfcfa 0%,#f9fbf9 70%,#f1f5f1 100%)}
@@ -143,7 +156,7 @@
   .brand strong{font-size:14px}
   .brand small{font-size:7px}
   .header-legend{grid-column:2;grid-row:1;min-width:0;gap:1px;font-size:8px}
-  .header-legend-row,.header-summary{gap:5px;min-height:11px}
+  .header-legend-row,.header-summary{gap:6px;min-height:16px}
   .header-legend .legend-pin,.header-legend .legend-cluster{width:10px;height:10px;flex-basis:10px}
   .header-summary{font-size:8px}
   .header-summary .status-dot{width:10px;height:10px;flex-basis:10px}
@@ -154,6 +167,10 @@
   .layout{height:calc(100% - 92px)}
   .panel{height:40%;max-height:82%;padding:8px 11px max(11px,env(safe-area-inset-bottom));transform:none}
   .panel.open{height:82%;transform:none;overflow-y:auto}
+  .panel.showing-detail{height:auto;max-height:82%;padding:0;border:0;background:transparent;box-shadow:none;overflow:visible}
+  .panel.showing-detail .panel-head,.panel.showing-detail .forestry-actions,.panel.showing-detail .map-error,.panel.showing-detail .results-heading,.panel.showing-detail .places,.panel.showing-detail .help-button{display:none!important}
+  .panel.showing-detail .detail{position:relative;left:auto;right:auto;top:auto;bottom:auto;width:auto;max-height:76dvh;margin:0 8px max(8px,env(safe-area-inset-bottom));overflow:auto}
+  .panel.showing-detail~.map-area{bottom:40%}
   .map-area{inset:0 0 40%;}
   .panel.open~.map-area{bottom:82%}
   .forestry-actions{gap:6px;margin-bottom:8px}
@@ -167,7 +184,7 @@
   .map-error{margin:6px 0;padding:8px}
   .map-error strong{font-size:15px}
   .map-error span{font-size:10px;line-height:1.4;margin-top:3px}
-  .detail{margin:0 0 8px;padding:11px;border-radius:12px}
+  .detail{position:absolute;left:10px;right:10px;top:auto;bottom:max(8px,env(safe-area-inset-bottom));width:auto;max-height:calc(100% - 16px);margin:0;padding:11px;border-radius:12px;overflow:auto;z-index:4}
   .detail .eyebrow{margin-bottom:3px}
   .detail h2{font-size:16px;line-height:1.18;margin-bottom:5px}
   .detail p{font-size:10px;line-height:1.4;margin:3px 0}
@@ -178,7 +195,9 @@
   .help-body{max-height:calc(84dvh - 80px);padding:16px 17px 20px}
   .help-body p{font-size:11px}
   .help-body h3{font-size:15px}
-  .route-grid{grid-template-columns:30px repeat(3,30px);grid-template-rows:repeat(2,30px);gap:3px;margin-top:7px}
-  .route-provider,.route.route-icon{width:30px;height:30px;min-height:30px;padding:5px}
+  .sheet-toggle{min-height:44px}
+  .forestry-actions .all-points-button{max-width:55%;white-space:normal;line-height:1.2;text-align:center}
+  .route-grid{grid-template-columns:44px repeat(3,44px);grid-template-rows:repeat(2,44px);gap:3px;margin-top:7px}
+  .route-provider,.route.route-icon{width:44px;height:44px;min-height:44px;padding:6px}
   .route-grid svg{width:19px;height:19px}
 }
